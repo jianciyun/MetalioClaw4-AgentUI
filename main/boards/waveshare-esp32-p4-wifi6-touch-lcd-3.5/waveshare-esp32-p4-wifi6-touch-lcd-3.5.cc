@@ -26,8 +26,22 @@
 #include <driver/i2c_master.h>
 #include <esp_log.h>
 #include <esp_system.h>
+#include <driver/i2c_master.h>
+#include <esp_lcd_panel_io.h>
 
 #define TAG "WaveshareP4-3.5"
+
+// ----- metalio 兼容导出 -----
+// agent_ui 相机后端 (camera_capture_backend.cc) 无条件引用这两个 extern "C" 符号，
+// 调用方对返回值判空使用（设计为可缺省）。本板：panel_io 返回 nullptr 走降级路径；
+// i2c 总线返回本板实线（codec/触摸/相机 SCCB 共用 GPIO7/8 总线，相机将来接上即可用）。
+static i2c_master_bus_handle_t s_waveshare_p4_i2c_bus = nullptr;
+extern "C" esp_lcd_panel_io_handle_t metalio_claw_4_get_panel_io() {
+    return nullptr;  // SPI 屏无 DBI panel_io 需重放 DCS，返回空走通用逻辑
+}
+extern "C" i2c_master_bus_handle_t metalio_claw_4_get_i2c_bus() {
+    return s_waveshare_p4_i2c_bus;
+}
 
 class WaveshareP4Wifi6TouchLcd35 : public WifiBoard {
 private:
@@ -55,6 +69,7 @@ private:
             },
         };
         ESP_ERROR_CHECK(i2c_new_master_bus(&i2c_bus_cfg, &i2c_bus_));
+        s_waveshare_p4_i2c_bus = i2c_bus_;  // 供 metalio 兼容导出（相机 SCCB 等公共路径）
     }
 
     // ----- ST7796 SPI 屏（小智官方验证组合原样搬移）-----
