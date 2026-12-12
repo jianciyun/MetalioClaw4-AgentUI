@@ -61,11 +61,16 @@ jobs:
           s = deselect(s, 'CONFIG_LOG_DEFAULT_LEVEL_NONE')
           s = deselect(s, 'CONFIG_LOG_DEFAULT_LEVEL_ERROR')
           s = deselect(s, 'CONFIG_LOG_DEFAULT_LEVEL_WARN')
-          s = upsert(s, 'CONFIG_BOOTLOADER_LOG_LEVEL_INFO=y')
-          s = upsert(s, 'CONFIG_BOOTLOADER_LOG_LEVEL=3')
+          # bootloader 日志退 ERROR + 编译优化 SIZE：0x0 布局下 bootloader 上限 0x7000，
+          # INFO 日志会把它撞爆（实测 0x72b0）。ROM 横幅+app INFO 已够诊断，bootloader 需瘦身保布局
+          s = upsert(s, 'CONFIG_BOOTLOADER_LOG_LEVEL_ERROR=y')
+          s = upsert(s, 'CONFIG_BOOTLOADER_LOG_LEVEL=1')
           s = deselect(s, 'CONFIG_BOOTLOADER_LOG_LEVEL_NONE')
-          s = deselect(s, 'CONFIG_BOOTLOADER_LOG_LEVEL_ERROR')
+          s = deselect(s, 'CONFIG_BOOTLOADER_LOG_LEVEL_INFO')
           s = deselect(s, 'CONFIG_BOOTLOADER_LOG_LEVEL_WARN')
+          s = upsert(s, 'CONFIG_BOOTLOADER_COMPILER_OPTIMIZATION_SIZE=y')
+          s = deselect(s, 'CONFIG_BOOTLOADER_COMPILER_OPTIMIZATION_PERF')
+          s = deselect(s, 'CONFIG_BOOTLOADER_COMPILER_OPTIMIZATION_DEBUG')
 
           # 6) 芯片硅版本：v1.3 板需 rev1.x profile（与小智同板官方配置一致）
           s = upsert(s, 'CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y')
