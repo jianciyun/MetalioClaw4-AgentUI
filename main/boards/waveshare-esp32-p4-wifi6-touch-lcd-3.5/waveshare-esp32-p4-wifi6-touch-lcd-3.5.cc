@@ -43,6 +43,14 @@ extern "C" i2c_master_bus_handle_t metalio_claw_4_get_i2c_bus() {
     return s_waveshare_p4_i2c_bus;
 }
 
+// 相机后端 (camera_capture_backend.cc:859) 引用 nv3051f 厂商 DCS 重放——该调用被
+// metalio_claw_4_get_panel_io() != nullptr 守卫，本板恒返 nullptr 故永不执行；
+// 提供存根仅为满足链接，返回不支持即语义等价。
+extern "C" esp_err_t esp_lcd_nv3051f_replay_vendor_init(esp_lcd_panel_io_handle_t io) {
+    (void)io;
+    return ESP_ERR_NOT_SUPPORTED;  // SPI 屏不适用 NV3051F DCS 重放
+}
+
 class WaveshareP4Wifi6TouchLcd35 : public WifiBoard {
 private:
     i2c_master_bus_handle_t i2c_bus_ = nullptr;
