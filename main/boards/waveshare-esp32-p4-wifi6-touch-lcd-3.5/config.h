@@ -54,4 +54,17 @@
 #define DISPLAY_OFFSET_X                0
 #define DISPLAY_OFFSET_Y                0
 
+// ----- SDMMC（boards/common/SdCardManager.hpp 编译所需宏）-----
+// P4 标准 SDMMC IO 矩阵引脚（微雪板 SD 卡座同款矩阵）。
+// 本移植首刷不主动 Mount：无卡/挂载失败仅表现为 UI"无 SD 卡"，不碰硬件安全。
+// LDO 通道 4 = P4 片上 LDO 惯例 SD 供电位（EnsurePwrCtrl 仅在 Mount/MSC 时用）。
+
+#define SDMMC_LDO_CHAN_ID               4
+#define SDMMC_CLK_PIN                   GPIO_NUM_43
+#define SDMMC_CMD_PIN                   GPIO_NUM_44
+#define SDMMC_D0_PIN                    GPIO_NUM_39
+#define SDMMC_D1_PIN                    GPIO_NUM_40
+#define SDMMC_D2_PIN                    GPIO_NUM_41
+#define SDMMC_D3_PIN                    GPIO_NUM_42
+
 #endif // _BOARD_CONFIG_H_
