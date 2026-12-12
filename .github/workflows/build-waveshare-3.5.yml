@@ -81,6 +81,18 @@ jobs:
           # 7) 与 metalio 绑定的选项关闭（AEC 依赖 metalio 板）
           s = deselect(s, 'CONFIG_USE_DEVICE_AEC')
 
+          # 8) 控制台切 UART0（CH343 串口挂在 UART0；metalio 默认 USB-Serial-JTAG 物理不存在，
+          #    bootloader 错误日志全丢——33ms 秒复位循环零日志的根因）
+          s = upsert(s, 'CONFIG_ESP_CONSOLE_UART_DEFAULT=y')
+          s = deselect(s, 'CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG')
+          s = upsert(s, 'CONFIG_ESP_CONSOLE_UART_NUM=0')
+          s = upsert(s, 'CONFIG_ESP_CONSOLE_ROM_SERIAL_PORT_NUM=0')
+
+          # 9) bootloader 日志升 WARN（ERROR 版 23872B / 上限 28672B，有富余）
+          s = upsert(s, 'CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y')
+          s = upsert(s, 'CONFIG_BOOTLOADER_LOG_LEVEL=2')
+          s = deselect(s, 'CONFIG_BOOTLOADER_LOG_LEVEL_ERROR')
+
           io.open(path, 'w', encoding='utf-8').write(s)
           print('sdkconfig patched for Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5 (16MB)')
           PYEOF
