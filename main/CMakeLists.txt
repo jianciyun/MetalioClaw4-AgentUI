@@ -102,6 +102,10 @@ if(CONFIG_BOARD_TYPE_METALIO_CLAW_4)
     set(BUILTIN_ICON_FONT font_awesome_20_4)
 endif()
 
+if(CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_3_5)
+    set(BOARD_TYPE "waveshare-esp32-p4-wifi6-touch-lcd-3.5")
+endif()
+
 file(GLOB BOARD_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/boards/${BOARD_TYPE}/*.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/boards/${BOARD_TYPE}/*.c
