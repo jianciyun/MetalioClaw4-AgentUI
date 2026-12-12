@@ -1,0 +1,12 @@
+# ESP-IDF Partition Table — Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5（16MB 专用）
+# 设计原则：数据分区地址与 AgentUI 官方 v1/32m.csv 完全一致
+#（nvsfactory@0xa000 / nvs@0x3c000 / phy@0x10e000 / model@0x10f000），
+# factory@0x200000 恰好占满 16MB（0x200000+0xE00000=0x1000000），
+# 官方 v1/32m 镜像中的数据段（含 model 唤醒词分区）可直接按同地址复用。
+# 相比 v1/32m.csv 裁掉两个原本为空的尾部大分区（resources 15M / factory_test 600K）。
+# Name,         Type, SubType,      Offset,   Size, Flags
+nvsfactory,     data, nvs,          0xa000,   200K,
+nvs,            data, nvs,          0x3c000,  840K,
+phy_init,       data, phy,          0x10e000, 4K,
+model,          data, spiffs,       0x10f000, 956K,
+factory,        app,  factory,      0x200000, 14M,
