@@ -1,0 +1,193 @@
+// ============================================================
+// Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5 板级实现（AgentUI 0.2.0 移植版）
+//
+// 血统说明：
+//   - 外设初始化（SPI ST7796 屏 / FT5x06 触摸 / ES8311 音频）:
+//     取自 78/xiaozhi-esp32 v2.5.2 官方同板适配（量产验证）
+//   - Agent 显示通路（LVAdapterDisplay）与 Board 接口:
+//     取自 AlayaElla/MetalioClaw4-AgentUI 0.2.0 metalio-claw-4.cc
+//
+// 首刷版本裁剪范围（聚焦核心链路，降低首轮试错面）：
+//   不初始化 SD 卡、摄像头、电量计（这些微雪板上有，但非首刷必需；
+//   后续版本按需补齐）
+// ============================================================
+
+#include "button.h"
+#include "config.h"
+#include "wifi_board.h"
+#include "audio/codecs/es8311_audio_codec.h"
+#include "display/lv_adapter_display.h"
+
+#include "esp_lcd_st7796.h"
+#include "esp_lcd_touch_ft5x06.h"
+#include "esp_lcd_panel_ops.h"
+
+#include <driver/spi_master.h>
+#include <driver/i2c_master.h>
+#include <esp_log.h>
+#include <esp_system.h>
+
+#define TAG "WaveshareP4-3.5"
+
+class WaveshareP4Wifi6TouchLcd35 : public WifiBoard {
+private:
+    i2c_master_bus_handle_t i2c_bus_ = nullptr;
+
+    Display* display_ = nullptr;
+    esp_lcd_panel_handle_t panel_handle_ = nullptr;
+    esp_lcd_panel_io_handle_t panel_io_handle_ = nullptr;
+    esp_lcd_touch_handle_t touch_handle_ = nullptr;
+
+    Button boot_button_;
+
+    // ----- I2C 总线（codec / 触摸共用，I2C_NUM_1, SDA=7 SCL=8）-----
+    void InitializeCodecI2c() {
+        i2c_master_bus_config_t i2c_bus_cfg = {
+            .i2c_port = I2C_NUM_1,
+            .sda_io_num = AUDIO_CODEC_I2C_SDA_PIN,
+            .scl_io_num = AUDIO_CODEC_I2C_SCL_PIN,
+            .clk_source = I2C_CLK_SRC_DEFAULT,
+            .glitch_ignore_cnt = 7,
+            .intr_priority = 0,
+            .trans_queue_depth = 0,
+            .flags = {
+                .enable_internal_pullup = 1,
+            },
+        };
+        ESP_ERROR_CHECK(i2c_new_master_bus(&i2c_bus_cfg, &i2c_bus_));
+    }
+
+    // ----- ST7796 SPI 屏（小智官方验证组合原样搬移）-----
+    void InitializeLcd() {
+        esp_lcd_panel_io_handle_t io = nullptr;
+        esp_lcd_panel_handle_t disp_panel = nullptr;
+
+        spi_bus_config_t buscfg = {};
+        buscfg.sclk_io_num = LCD_SPI_CLK_PIN;
+        buscfg.mosi_io_num = LCD_SPI_MOSI_PIN;
+        buscfg.miso_io_num = GPIO_NUM_NC;
+        buscfg.quadwp_io_num = GPIO_NUM_NC;
+        buscfg.quadhd_io_num = GPIO_NUM_NC;
+        buscfg.max_transfer_sz = (DISPLAY_WIDTH * DISPLAY_HEIGHT);
+        ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &buscfg, SPI_DMA_CH_AUTO));
+
+        esp_lcd_panel_io_spi_config_t io_config = {};
+        io_config.dc_gpio_num = LCD_SPI_DC_PIN;
+        io_config.cs_gpio_num = LCD_SPI_CS_PIN;
+        io_config.pclk_hz = (80 * 1000 * 1000);
+        io_config.lcd_cmd_bits = 8;
+        io_config.lcd_param_bits = 8;
+        io_config.spi_mode = 3;
+        io_config.trans_queue_depth = 10;
+        ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)SPI2_HOST,
+                                                  &io_config, &io));
+
+        esp_lcd_panel_dev_config_t lcd_dev_config = {
+            .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_BGR,  // IDF >= 6.0 写法
+            .bits_per_pixel = 16,
+            .reset_gpio_num = PIN_NUM_LCD_RST,
+        };
+
+        ESP_ERROR_CHECK(esp_lcd_new_panel_st7796(io, &lcd_dev_config, &disp_panel));
+        ESP_ERROR_CHECK(esp_lcd_panel_reset(disp_panel));
+        ESP_ERROR_CHECK(esp_lcd_panel_init(disp_panel));
+        ESP_ERROR_CHECK(esp_lcd_panel_invert_color(disp_panel, true));
+        esp_lcd_panel_disp_on_off(disp_panel, true);
+        // 竖屏方向修正（与小智官方同板一致，触摸方向参数与之配套，勿单独改）
+        ESP_ERROR_CHECK(esp_lcd_panel_mirror(disp_panel, true, false));
+
+        panel_io_handle_ = io;
+        panel_handle_ = disp_panel;
+    }
+
+    // ----- FT5x06 触摸（I2C，不挂 lvgl_port；句柄交 LVAdapterDisplay）-----
+    void InitializeTouch() {
+        esp_lcd_touch_config_t tp_cfg = {
+            .x_max = DISPLAY_WIDTH,
+            .y_max = DISPLAY_HEIGHT,
+            .rst_gpio_num = TOUCH_RST_PIN,
+            .int_gpio_num = TOUCH_INT_PIN,
+            .levels = {
+                .reset = 0,
+                .interrupt = 0,
+            },
+            .flags = {
+                .swap_xy = 1,
+                .mirror_x = 1,
+                .mirror_y = 0,
+            },
+        };
+
+        esp_lcd_panel_io_handle_t tp_io_handle = nullptr;
+        esp_lcd_panel_io_i2c_config_t tp_io_config = {};
+        tp_io_config.dev_addr = ESP_LCD_TOUCH_IO_I2C_FT5x06_ADDRESS;
+        tp_io_config.control_phase_bytes = 1;
+        tp_io_config.dc_bit_offset = 0;
+        tp_io_config.lcd_cmd_bits = 8;
+        tp_io_config.flags.disable_control_phase = 1;
+        tp_io_config.scl_speed_hz = 400 * 1000;
+        ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(i2c_bus_, &tp_io_config, &tp_io_handle));
+        ESP_ERROR_CHECK(esp_lcd_touch_new_i2c_ft5x06(tp_io_handle, &tp_cfg, &touch_handle_));
+    }
+
+    // ----- LVGL 显示（AgentUI 通路，接受任意 esp_lcd panel 句柄）-----
+    void InitializeDisplay() {
+        display_ = new LVAdapterDisplay(panel_handle_, panel_io_handle_, touch_handle_,
+                                        DISPLAY_WIDTH, DISPLAY_HEIGHT);
+    }
+
+    // ----- BOOT 键：单击重启（配网等操作走触屏界面，不依赖本键）-----
+    void InitializeButtons() {
+        boot_button_.OnClick([this]() {
+            ESP_LOGI(TAG, "BOOT button clicked, restarting");
+            esp_restart();
+        });
+    }
+
+public:
+    WaveshareP4Wifi6TouchLcd35() : boot_button_(BOOT_BUTTON_GPIO) {
+        InitializeCodecI2c();
+        InitializeLcd();
+        InitializeTouch();
+        InitializeDisplay();
+        InitializeButtons();
+        GetBacklight()->RestoreBrightness();
+        ESP_LOGI(TAG, "Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5 ready (%dx%d)",
+                 DISPLAY_WIDTH, DISPLAY_HEIGHT);
+    }
+
+    virtual std::string GetBoardType() override {
+        return "waveshare-esp32-p4-wifi6-touch-lcd-3.5";
+    }
+
+    virtual AudioCodec* GetAudioCodec() override {
+        // AgentUI 内置 ES8311 codec 类，构造签名与小智完全一致
+        static Es8311AudioCodec audio_codec(
+            i2c_bus_,
+            I2C_NUM_1,
+            AUDIO_INPUT_SAMPLE_RATE,
+            AUDIO_OUTPUT_SAMPLE_RATE,
+            AUDIO_I2S_GPIO_MCLK,
+            AUDIO_I2S_GPIO_BCLK,
+            AUDIO_I2S_GPIO_WS,
+            AUDIO_I2S_GPIO_DOUT,
+            AUDIO_I2S_GPIO_DIN,
+            AUDIO_CODEC_PA_PIN,
+            AUDIO_CODEC_ES8311_ADDR,
+            true,
+            false);
+        return &audio_codec;
+    }
+
+    virtual Display* GetDisplay() override {
+        return display_;
+    }
+
+    virtual Backlight* GetBacklight() override {
+        static PwmBacklight backlight(DISPLAY_BACKLIGHT_PIN,
+                                      DISPLAY_BACKLIGHT_OUTPUT_INVERT);
+        return &backlight;
+    }
+};
+
+DECLARE_BOARD(WaveshareP4Wifi6TouchLcd35);
