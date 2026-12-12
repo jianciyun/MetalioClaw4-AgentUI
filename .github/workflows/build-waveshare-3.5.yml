@@ -1,0 +1,115 @@
+name: Build AgentUI for Waveshare 3.5
+
+# 触发：手动
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v6.0.2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Patch sdkconfig for Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5
+        run: |
+          python3 - <<'PYEOF'
+          import re, io
+
+          path = 'sdkconfig'
+          s = io.open(path, encoding='utf-8').read()
+
+          def upsert(cfg, line):
+              """同一配置项：替换原行；无原行则追加；并清掉对应的 is not set 注释行"""
+              key = line.split('=')[0]
+              cfg = re.sub(r'^' + re.escape(key) + r'=.*$', line, cfg, count=1, flags=re.M)
+              if line not in cfg:
+                  cfg = cfg.rstrip('\n') + '\n' + line + '\n'
+              cfg = re.sub(r'^# ' + re.escape(key) + r' is not set\s*\n', '', cfg, flags=re.M)
+              return cfg
+
+          def deselect(cfg, key):
+              """把 CONFIG_xxx=y 之类的行改成 is not set 注释"""
+              cfg = re.sub(r'^' + re.escape(key) + r'=.*\n', '', cfg, flags=re.M)
+              if ('# ' + key + ' is not set') not in cfg:
+                  cfg = cfg.rstrip('\n') + '\n# ' + key + ' is not set\n'
+              return cfg
+
+          # 1) 板型切换：Metalio -> Waveshare 3.5
+          s = deselect(s, 'CONFIG_BOARD_TYPE_METALIO_CLAW_4')
+          s = upsert(s, 'CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_3_5=y')
+
+          # 2) bootloader 回到 0x0（微雪板 ROM 从 0x0 引导；官方 Metalio 布局是 0x2000）
+          s = upsert(s, 'CONFIG_BOOTLOADER_OFFSET_IN_FLASH=0x0')
+
+          # 3) 16MB 分区表（与官方 v1/32m 数据分区同址，factory 14M 占满 16MB）
+          s = upsert(s, 'CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions/v1/16m-waveshare-3.5.csv"')
+          s = upsert(s, 'CONFIG_PARTITION_TABLE_CUSTOM=y')
+          s = deselect(s, 'CONFIG_PARTITION_TABLE_SINGLE_APP')
+          s = deselect(s, 'CONFIG_PARTITION_TABLE_TWO_OTA')
+
+          # 4) Flash 容量 16MB（微雪板实际容量）
+          s = upsert(s, 'CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y')
+          s = deselect(s, 'CONFIG_ESPTOOLPY_FLASHSIZE_32MB')
+          s = upsert(s, 'CONFIG_ESPTOOLPY_FLASHSIZE="16MB"')
+
+          # 5) 首刷诊断：打开 app + bootloader 日志（官方静默配置不利于排障）
+          s = upsert(s, 'CONFIG_LOG_DEFAULT_LEVEL_INFO=y')
+          s = upsert(s, 'CONFIG_LOG_DEFAULT_LEVEL=3')
+          s = deselect(s, 'CONFIG_LOG_DEFAULT_LEVEL_NONE')
+          s = deselect(s, 'CONFIG_LOG_DEFAULT_LEVEL_ERROR')
+          s = deselect(s, 'CONFIG_LOG_DEFAULT_LEVEL_WARN')
+          s = upsert(s, 'CONFIG_BOOTLOADER_LOG_LEVEL_INFO=y')
+          s = upsert(s, 'CONFIG_BOOTLOADER_LOG_LEVEL=3')
+          s = deselect(s, 'CONFIG_BOOTLOADER_LOG_LEVEL_NONE')
+          s = deselect(s, 'CONFIG_BOOTLOADER_LOG_LEVEL_ERROR')
+          s = deselect(s, 'CONFIG_BOOTLOADER_LOG_LEVEL_WARN')
+
+          # 6) 芯片硅版本：v1.3 板需 rev1.x profile（与小智同板官方配置一致）
+          s = upsert(s, 'CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y')
+          s = deselect(s, 'CONFIG_ESP32P4_SELECTS_REV_V3_OR_LATER')
+          s = upsert(s, 'CONFIG_ESP32P4_REV_MIN_100=y')
+          s = deselect(s, 'CONFIG_ESP32P4_REV_MIN_300')
+
+          # 7) 与 metalio 绑定的选项关闭（AEC 依赖 metalio 板）
+          s = deselect(s, 'CONFIG_USE_DEVICE_AEC')
+
+          io.open(path, 'w', encoding='utf-8').write(s)
+          print('sdkconfig patched for Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5 (16MB)')
+          PYEOF
+
+      - name: Show key config
+        run: |
+          grep -E "BOARD_TYPE|BOOTLOADER_OFFSET|PARTITION_TABLE_CUSTOM_FILENAME|FLASHSIZE=|LOG_DEFAULT_LEVEL|REV_MIN" sdkconfig || true
+      - name: Build
+        run: |
+          . $IDF_PATH/export.sh
+          idf.py build
+
+      - name: Merge 16MB full image
+        run: |
+          . $IDF_PATH/export.sh
+          cd build
+          python -m esptool --chip esp32p4 merge-bin \
+            -o AgentUI-v0.2.0-waveshare3.5-16m-full.bin \
+            -f raw --pad-to-size 16MB @flash_args
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p firmware
+          cp build/bootloader.bin firmware/            2>/dev/null || true
+          cp build/partition-table.bin firmware/       2>/dev/null || true
+          cp build/agent.bin firmware/                 2>/dev/null || true
+          cp build/AgentUI-v0.2.0-waveshare3.5-16m-full.bin firmware/ 2>/dev/null || true
+          cp build/flash_args firmware/flash_args.txt 2>/dev/null || true
+          cp sdkconfig firmware/sdkconfig-used.txt
+          ls -la firmware/
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentui-waveshare3.5-firmware
+          path: firmware/
+          retention-days: 14
