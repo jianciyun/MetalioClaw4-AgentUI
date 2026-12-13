@@ -970,7 +970,7 @@ void ExpressionPlayer::RedrawChangedCells() {
     int right_min_y = kGridSize;
     int right_max_x = -1;
     int right_max_y = -1;
-    constexpr int kDotSize = 7;
+    constexpr int kDotSize = 4;
 
     for (int y = 0; y < kGridSize; ++y) {
         for (int x = 0; x < kGridSize; ++x) {
