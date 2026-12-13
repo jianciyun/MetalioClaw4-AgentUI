@@ -20,15 +20,15 @@
 namespace agent_ui::camera {
 namespace {
 
-constexpr int kPanelW = 720;
-constexpr int kPanelH = 658;
-constexpr int kCameraAreaW = 720;
-constexpr int kCameraAreaH = 526;
+constexpr int kPanelW = agent_ui::metrics::kDisplayWidth;
+constexpr int kPanelH = 444;
+constexpr int kCameraAreaW = agent_ui::metrics::kDisplayWidth;
+constexpr int kCameraAreaH = agent_ui::metrics::kBottomActionContentHeight;
 constexpr int kButtonStripY = kCameraAreaH;
 constexpr int kStyleOverlayH = 44;
 constexpr int kStyleOverlayY = kButtonStripY - kStyleOverlayH;
-constexpr int kStyleStep = 132;
-constexpr int kStyleItemW = 132;
+constexpr int kStyleStep = 64;
+constexpr int kStyleItemW = 64;
 constexpr int kStyleCenterX = kCameraAreaW / 2;
 constexpr int kStyleDragThreshold = 10;
 constexpr int kStyleMotionPeriodMs = 16;
