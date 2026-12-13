@@ -27,7 +27,10 @@ static const char* TAG = "LVAdapterDisplay";
 LVAdapterDisplay::LVAdapterDisplay(const esp_lcd_panel_handle_t panel,
                                    const esp_lcd_panel_io_handle_t panel_io,
                                    const esp_lcd_touch_handle_t touch_handle, const int width,
-                                   const int height)
+                                   const int height,
+                                   const esp_lv_adapter_panel_interface_t panel_if,
+                                   const esp_lv_adapter_tear_avoid_mode_t tear_mode,
+                                   const uint16_t buffer_height, const bool enable_ppa)
     : panel_(panel) {
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel, true));
 
@@ -60,15 +63,15 @@ LVAdapterDisplay::LVAdapterDisplay(const esp_lcd_panel_handle_t panel,
         .panel_io = panel_io,
         .profile =
             {
-                .interface = ESP_LV_ADAPTER_PANEL_IF_MIPI_DSI,
+                .interface = panel_if,
                 .hor_res = static_cast<uint16_t>(width),
                 .ver_res = static_cast<uint16_t>(height),
-                .buffer_height = 200,
+                .buffer_height = buffer_height,
                 .use_psram = true,
-                .enable_ppa_accel = true,
+                .enable_ppa_accel = enable_ppa,
                 .require_double_buffer = true,
             },
-        .tear_avoid_mode = ESP_LV_ADAPTER_TEAR_AVOID_MODE_TRIPLE_FULL,
+        .tear_avoid_mode = tear_mode,
     };
 
     display_ = esp_lv_adapter_register_display(&disp_cfg);
