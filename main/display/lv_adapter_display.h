@@ -13,8 +13,13 @@
 
 class LVAdapterDisplay : public Display {
 public:
+    // panel_if/tear_mode/buffer_height/enable_ppa 默认值 = Metalio 原行为（MIPI + TRIPLE_FULL）；
+    // SPI 板传入 PANEL_IF_OTHER + NONE + 全高画布（见板级 InitializeDisplay）。
     LVAdapterDisplay(esp_lcd_panel_handle_t panel, esp_lcd_panel_io_handle_t panel_io,
-                     const esp_lcd_touch_handle_t touch_handle, int width, int height);
+                     const esp_lcd_touch_handle_t touch_handle, int width, int height,
+                     esp_lv_adapter_panel_interface_t panel_if = ESP_LV_ADAPTER_PANEL_IF_MIPI_DSI,
+                     esp_lv_adapter_tear_avoid_mode_t tear_mode = ESP_LV_ADAPTER_TEAR_AVOID_MODE_TRIPLE_FULL,
+                     uint16_t buffer_height = 200, bool enable_ppa = true);
     virtual ~LVAdapterDisplay();
 
     virtual void SetEmotion(const char* emotion) override;
