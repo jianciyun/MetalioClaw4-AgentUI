@@ -154,9 +154,17 @@ private:
     }
 
     // ----- LVGL 显示（AgentUI 通路，接受任意 esp_lcd panel 句柄）-----
+    // SPI 屏必须走 esp_lvgl_adapter 的 OTHER 接口 + NONE 撕裂模式：
+    // Metalio 默认的 MIPI_DSI + TRIPLE_FULL 依赖 DPI panel frame buffer，
+    // SPI 屏没有该 buffer，flush 路径会在 spinlock 上死锁（INT WDT 超时实锤）。
+    // 画布高度取整屏高（PSRAM，官方 SPI_WITH_PSRAM 宏同款姿势），PPA 先关求稳。
     void InitializeDisplay() {
         display_ = new LVAdapterDisplay(panel_handle_, panel_io_handle_, touch_handle_,
-                                        DISPLAY_WIDTH, DISPLAY_HEIGHT);
+                                        DISPLAY_WIDTH, DISPLAY_HEIGHT,
+                                        ESP_LV_ADAPTER_PANEL_IF_OTHER,
+                                        ESP_LV_ADAPTER_TEAR_AVOID_MODE_NONE,
+                                        DISPLAY_HEIGHT,
+                                        false);
     }
 
     // ----- BOOT 键：单击重启（配网等操作走触屏界面，不依赖本键）-----
