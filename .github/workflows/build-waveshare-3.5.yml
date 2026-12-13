@@ -93,6 +93,13 @@ jobs:
           s = upsert(s, 'CONFIG_BOOTLOADER_LOG_LEVEL=2')
           s = deselect(s, 'CONFIG_BOOTLOADER_LOG_LEVEL_ERROR')
 
+          # 10) 启动期 CPU1 中断看门狗超时修复：LVGL 首帧渲染 + esp-hosted SDIO 中断并发，
+          #     300ms 默认 INT WDT 被饿死。放宽到 1000ms 让系统先跑起来（后续可优化中断绑定）
+          s = upsert(s, 'CONFIG_ESP_INT_WDT_TIMEOUT_MS=1000')
+
+          # 11) 关闭动态调频：SPI 屏无需 PSRAM 带宽保底，PM 降频反而拖慢中断响应（metalio 为 DSI 屏保留）
+          s = deselect(s, 'CONFIG_PM_ENABLE')
+
           io.open(path, 'w', encoding='utf-8').write(s)
           print('sdkconfig patched for Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5 (16MB)')
           PYEOF
@@ -119,6 +126,7 @@ jobs:
           cp build/bootloader.bin firmware/            2>/dev/null || true
           cp build/partition-table.bin firmware/       2>/dev/null || true
           cp build/agent.bin firmware/                 2>/dev/null || true
+          cp build/agent.elf firmware/agent.elf 2>/dev/null || true
           cp build/AgentUI-v0.2.0-waveshare3.5-16m-full.bin firmware/ 2>/dev/null || true
           cp build/flash_args firmware/flash_args.txt 2>/dev/null || true
           cp sdkconfig firmware/sdkconfig-used.txt
