@@ -9,8 +9,9 @@ namespace agent_ui {
 
 namespace {
 
-// 720x720 panel -> use a slightly larger threshold than the 480p source.
-constexpr int16_t kSwipeBackThreshold = 80;
+// 320x480 panel: swipe distance scaled down from the 720x720 value (80) so
+// swiping back stays reachable within the narrower panel.
+constexpr int16_t kSwipeBackThreshold = 40;
 
 struct SwipeState {
     int16_t start_x = 0;
