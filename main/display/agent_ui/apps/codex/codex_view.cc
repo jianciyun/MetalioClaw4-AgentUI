@@ -824,7 +824,7 @@ void BuildConfigDialog(lv_obj_t* root) {
     const auto& colors = Theme::Get().colors();
     s_ui.config_overlay = lv_obj_create(root);
     lv_obj_remove_style_all(s_ui.config_overlay);
-    lv_obj_set_size(s_ui.config_overlay, 720, 658);
+    lv_obj_set_size(s_ui.config_overlay, metrics::kDisplayWidth, 444);
     lv_obj_set_pos(s_ui.config_overlay, 0, metrics::kStatusBarHeight);
     lv_obj_set_style_bg_color(s_ui.config_overlay, lv_color_black(),
                               LV_PART_MAIN);
@@ -851,8 +851,8 @@ void BuildConfigDialog(lv_obj_t* root) {
 
     lv_obj_t* panel = controls::CreateContentPanel(
         drawer, metrics::kBottomActionContentHeight, 12);
-    lv_obj_set_size(panel, 480, metrics::kBottomActionContentHeight);
-    lv_obj_set_pos(panel, 30, 0);
+    lv_obj_set_size(panel, 288, metrics::kBottomActionContentHeight);
+    lv_obj_set_pos(panel, 16, 0);
     lv_obj_set_style_pad_top(panel, 18, LV_PART_MAIN);
 
     auto task = controls::CreateCompactRow(
@@ -1016,7 +1016,7 @@ lv_obj_t* CodexView::Create() {
 
     s_ui.chat = lv_obj_create(shell.content);
     lv_obj_remove_style_all(s_ui.chat);
-    lv_obj_set_size(s_ui.chat, 720, metrics::kBottomActionContentHeight);
+    lv_obj_set_size(s_ui.chat, metrics::kDisplayWidth, metrics::kBottomActionContentHeight);
     lv_obj_set_pos(s_ui.chat, 0, 0);
     lv_obj_set_style_pad_hor(s_ui.chat, metrics::kPagePadding, LV_PART_MAIN);
     lv_obj_set_style_pad_top(s_ui.chat, 20, LV_PART_MAIN);
