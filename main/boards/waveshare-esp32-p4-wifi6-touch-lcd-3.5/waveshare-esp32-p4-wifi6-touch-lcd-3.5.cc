@@ -159,11 +159,14 @@ private:
     // SPI 屏没有该 buffer，flush 路径会在 spinlock 上死锁（INT WDT 超时实锤）。
     // 画布高度取整屏高（PSRAM，官方 SPI_WITH_PSRAM 宏同款姿势），PPA 先关求稳。
     void InitializeDisplay() {
+        // 画布 40 行（320x40x2=25.6KB/段）：SPI 路径每次 flush 需内部 DMA 转发缓冲，
+        // 全屏高 480 行=307KB 单笔会把 MALLOC_CAP_DMA 池打爆（priv TX buffer NO_MEM 实锤）。
+        // 40 行=25.6KB 幂等安全，全屏 12 段渲染 ~25fps 够 UI 用。
         display_ = new LVAdapterDisplay(panel_handle_, panel_io_handle_, touch_handle_,
                                         DISPLAY_WIDTH, DISPLAY_HEIGHT,
                                         ESP_LV_ADAPTER_PANEL_IF_OTHER,
                                         ESP_LV_ADAPTER_TEAR_AVOID_MODE_NONE,
-                                        DISPLAY_HEIGHT,
+                                        40,
                                         false);
     }
 
