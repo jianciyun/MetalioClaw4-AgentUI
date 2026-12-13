@@ -100,6 +100,12 @@ jobs:
           # 11) 关闭动态调频：SPI 屏无需 PSRAM 带宽保底，PM 降频反而拖慢中断响应（metalio 为 DSI 屏保留）
           s = deselect(s, 'CONFIG_PM_ENABLE')
 
+          # 12) 内部 DMA 保留池翻倍（64K->128K）：SPI 颜色传输的 priv bounce buffer 走
+          #     MALLOC_CAP_DMA 内部池，esp-hosted/I2S/WiFi 抢占后所剩无几
+          s = upsert(s, 'CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=131072')
+          # 小分配不强制内部（默认 16K 会把碎片挤进内部），保 DMA 池完整
+          s = upsert(s, 'CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=4096')
+
           io.open(path, 'w', encoding='utf-8').write(s)
           print('sdkconfig patched for Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5 (16MB)')
           PYEOF
