@@ -31,7 +31,7 @@ namespace agent_ui {
 namespace {
 
 constexpr const char* TAG_SD = "FilesView";
-constexpr int kPanelSize = 720;
+constexpr int kPanelSize = agent_ui::metrics::kDisplayWidth;
 constexpr int kHeaderH = agent_ui::metrics::kStatusBarHeight;
 constexpr int kPad = agent_ui::metrics::kPagePadding;
 constexpr size_t kMaxNameLen = 256;  // POSIX NAME_MAX = 255
