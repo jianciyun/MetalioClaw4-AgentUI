@@ -121,7 +121,7 @@ void OnSampleClicked(lv_event_t* event) {
     }
     lv_obj_t* overlay = lv_obj_create(s_ui.root);
     lv_obj_remove_style_all(overlay);
-    lv_obj_set_size(overlay, metrics::kDisplaySize, metrics::kDisplaySize);
+    lv_obj_set_size(overlay, metrics::kDisplayWidth, metrics::kDisplayHeight);
     lv_obj_set_pos(overlay, 0, 0);
     lv_obj_set_style_bg_color(overlay, lv_color_hex(sample->rgb), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(overlay, LV_OPA_COVER, LV_PART_MAIN);
