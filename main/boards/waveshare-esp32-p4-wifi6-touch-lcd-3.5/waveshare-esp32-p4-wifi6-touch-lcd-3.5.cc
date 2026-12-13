@@ -105,8 +105,10 @@ private:
         ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)SPI2_HOST,
                                                   &io_config, &io));
 
+        // BGR 元素序 + BGR 色彩空间：与小智官方同板（量产验证）完全一致
         esp_lcd_panel_dev_config_t lcd_dev_config = {
-            .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_BGR,  // IDF >= 6.0 写法
+            .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_BGR,
+            .color_space = ESP_LCD_COLOR_SPACE_BGR,
             .bits_per_pixel = 16,
             .reset_gpio_num = PIN_NUM_LCD_RST,
         };
