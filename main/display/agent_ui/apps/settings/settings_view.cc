@@ -564,7 +564,7 @@ void BuildAboutPanel() {
             .product = "AgentUI",
             .version = description != nullptr ? description->version : "--",
             .device = "MetalioClaw4 · ESP32-P4",
-            .display = "720 × 720",
+            .display = "320 × 480",
         });
 }
 
