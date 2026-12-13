@@ -31,28 +31,29 @@ namespace agent_ui::home {
 namespace {
 
 constexpr int kHeroTop = metrics::kStatusBarHeight;
-constexpr int kHeroHeight = 470;
-constexpr int kMessageWidth = 540;
-constexpr int kMessageLineSpace = 10;
+constexpr int kHeroHeight = 264;
+constexpr int kMessageWidth = 288;
+constexpr int kMessageLineSpace = 4;
 constexpr int kMessageFirstScrollDelayMs = 1600;
 constexpr int kMessageScrollPeriodMs = 1000;
-constexpr int kCarouselHeight = 208;
-constexpr int kCarouselTop = metrics::kDisplaySize - kCarouselHeight;
-constexpr int kCarouselStep = 180;
-constexpr int kCarouselItemWidth = 168;
+constexpr int kCarouselHeight = 112;
+constexpr int kCarouselTop =
+    metrics::kDisplayHeight - kCarouselHeight;
+constexpr int kCarouselStep = 96;
+constexpr int kCarouselItemWidth = 90;
 constexpr int kCarouselFocusX =
     (metrics::kDisplaySize - kCarouselItemWidth) / 2;
-constexpr int kCarouselNameInset = 8;
+constexpr int kCarouselNameInset = 4;
 constexpr int kCarouselNameWidth =
     kCarouselItemWidth - kCarouselNameInset * 2;
-constexpr int kCarouselNameY = 78;
-constexpr int kCarouselNameCompactArrowY = 135;
-constexpr int kCarouselEdgeWidth = 92;
-constexpr int kCarouselCenterX = metrics::kDisplaySize / 2;
-constexpr int kCarouselDetentSize = 8;
-constexpr int kCarouselDetentVisualX = -24;
-constexpr float kCarouselDetentVisualY = 42.0f;
-constexpr int kDragThreshold = 10;
+constexpr int kCarouselNameY = 34;
+constexpr int kCarouselNameCompactArrowY = 56;
+constexpr int kCarouselEdgeWidth = 48;
+constexpr int kCarouselCenterX = metrics::kDisplayWidth / 2;
+constexpr int kCarouselDetentSize = 5;
+constexpr int kCarouselDetentVisualX = -12;
+constexpr float kCarouselDetentVisualY = 22.0f;
+constexpr int kDragThreshold = 6;
 constexpr int kMotionPeriodMs = 16;
 constexpr float kMaxVelocity = 3.1f;
 constexpr float kReleaseBoost = 1.3f;
@@ -61,12 +62,12 @@ constexpr float kStopVelocity = 0.025f;
 constexpr float kMinReleaseVelocity = 0.06f;
 constexpr float kSnapDurationMs = 240.0f;
 constexpr uint32_t kConversationLayoutDurationMs = 750;
-constexpr int kConversationMessageOffset = 466;
-constexpr int kConversationRuleOffset = 281;
-constexpr int kConversationCarouselOffset = kCarouselHeight + 24;
+constexpr int kConversationMessageOffset = 236;
+constexpr int kConversationRuleOffset = 120;
+constexpr int kConversationCarouselOffset = kCarouselHeight + 12;
 constexpr uint32_t kStandbyChromeDurationMs = 260;
 constexpr int kStandbyTopOffset = -kHeroHeight;
-constexpr int kStandbyBottomOffset = 230;
+constexpr int kStandbyBottomOffset = 124;
 constexpr int kParallaxPeriodMs = 33;
 constexpr float kParallaxResponseMs = 130.0f;
 constexpr float kCarouselParallaxPixels = 8.0f;
@@ -640,7 +641,7 @@ void AnimateStandbyChrome(HomeState* state, bool visible) {
 }
 
 uint8_t FadeOpacity(uint8_t position) {
-    constexpr int kMiddleStop = 133;
+    constexpr int kMiddleStop = 72;
     constexpr int kEdgeOpacity = 209;    // Demo: 82%
     constexpr int kMiddleOpacity = 138;  // Demo: 54%
     if (position <= kMiddleStop) {
@@ -689,7 +690,7 @@ lv_obj_t* CreateFadeMask(HomeState* state, bool left) {
         lv_obj_set_style_bg_opa(mask, LV_OPA_50, LV_PART_MAIN);
     }
     lv_obj_set_size(mask, kCarouselEdgeWidth, kCarouselHeight);
-    lv_obj_set_pos(mask, left ? 0 : metrics::kDisplaySize - kCarouselEdgeWidth,
+    lv_obj_set_pos(mask, left ? 0 : metrics::kDisplayWidth - kCarouselEdgeWidth,
                    kCarouselTop);
     lv_obj_remove_flag(mask, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_remove_flag(mask, LV_OBJ_FLAG_SCROLLABLE);
@@ -773,7 +774,7 @@ void ApplyCarouselGeometry(HomeState* state) {
             1.0f, std::abs(static_cast<float>(item_center - kCarouselCenterX)) /
                       (kCarouselStep * 2.0f));
         const int curve_y = static_cast<int>(std::lround(
-            49.0f - 42.0f * std::pow(distance, 1.55f)));
+            8.0f - 22.0f * std::pow(distance, 1.55f)));
         lv_obj_set_pos(item.button, x, curve_y);
     }
     for (size_t index = 0; index < state->half_detents.size(); ++index) {
@@ -788,7 +789,7 @@ void ApplyCarouselGeometry(HomeState* state) {
             1.0f, std::abs(static_cast<float>(center_x - kCarouselCenterX)) /
                       (kCarouselStep * 2.0f));
         const int curve_y = static_cast<int>(std::lround(
-            49.0f - 42.0f * std::pow(distance, 1.55f)));
+            8.0f - 22.0f * std::pow(distance, 1.55f)));
         lv_obj_set_pos(
             state->half_detents[index],
             center_x - kCarouselDetentSize / 2 + kCarouselDetentVisualX,
@@ -1280,12 +1281,12 @@ ArcItem CreateArcItem(lv_obj_t* parent, const AppDefinition& app,
     ArcItem item;
     item.button = lv_button_create(parent);
     lv_obj_remove_style_all(item.button);
-    lv_obj_set_size(item.button, kCarouselItemWidth, 178);
-    lv_obj_set_pos(item.button, kCarouselFocusX, 49);
+    lv_obj_set_size(item.button, kCarouselItemWidth, 96);
+    lv_obj_set_pos(item.button, kCarouselFocusX, 8);
     lv_obj_set_style_bg_opa(item.button, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_opa(item.button, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_shadow_width(item.button, 0, LV_PART_MAIN);
-    lv_obj_set_style_transform_pivot_x(item.button, 12, LV_PART_MAIN);
+    lv_obj_set_style_transform_pivot_x(item.button, 6, LV_PART_MAIN);
     lv_obj_set_style_transform_pivot_y(item.button, 0, LV_PART_MAIN);
     lv_obj_set_user_data(item.button, reinterpret_cast<void*>(app_index));
     lv_obj_add_event_cb(item.button, OnCarouselPressed, LV_EVENT_PRESSED, state);
@@ -1296,8 +1297,8 @@ ArcItem CreateArcItem(lv_obj_t* parent, const AppDefinition& app,
 
     item.rule = lv_obj_create(item.button);
     lv_obj_remove_style_all(item.rule);
-    lv_obj_set_size(item.rule, 45, 3);
-    lv_obj_set_pos(item.rule, 8, 0);
+    lv_obj_set_size(item.rule, 36, 3);
+    lv_obj_set_pos(item.rule, 6, 0);
     lv_obj_set_style_bg_color(item.rule, lv_color_hex(colors.text), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(item.rule, LV_OPA_COVER, LV_PART_MAIN);
 
@@ -1305,7 +1306,7 @@ ArcItem CreateArcItem(lv_obj_t* parent, const AppDefinition& app,
     lv_label_set_text(item.number, app.number.c_str());
     lv_obj_set_style_text_font(item.number, fonts::Large(), LV_PART_MAIN);
     lv_obj_set_style_text_color(item.number, lv_color_hex(colors.text), LV_PART_MAIN);
-    lv_obj_set_pos(item.number, 8, 13);
+    lv_obj_set_pos(item.number, 6, 7);
 
     item.name = lv_label_create(item.button);
     lv_label_set_text(item.name, app.name.c_str());
@@ -1331,8 +1332,8 @@ ArcItem CreateArcItem(lv_obj_t* parent, const AppDefinition& app,
     lv_label_set_text(item.arrow, FONT_AWESOME_ARROW_RIGHT);
     lv_obj_set_style_text_font(item.arrow, fonts::Icon(), LV_PART_MAIN);
     lv_obj_set_style_text_color(item.arrow, lv_color_hex(colors.text), LV_PART_MAIN);
-    lv_obj_set_pos(item.arrow, 8,
-                   compact_name ? kCarouselNameCompactArrowY : 120);
+    lv_obj_set_pos(item.arrow, 6,
+                   compact_name ? kCarouselNameCompactArrowY : 62);
     return item;
 }
 
@@ -1366,10 +1367,10 @@ lv_obj_t* Renderer::Create(RendererActions actions) {
 
     lv_obj_t* expression = lv_obj_create(state->root);
     lv_obj_remove_style_all(expression);
-    // A 600x400 cropped surface preserves the 1.5x expression scale without
-    // allocating the unused top and bottom of a full 600x600 A8 buffer.
-    lv_obj_set_size(expression, 600, 400);
-    lv_obj_set_pos(expression, 60, kHeroTop + 48);
+    // A 264x176 cropped surface preserves the expression scale without
+    // allocating the unused top and bottom of a full 264x264 A8 buffer.
+    lv_obj_set_size(expression, 264, 176);
+    lv_obj_set_pos(expression, 28, 116);
     lv_obj_remove_flag(expression, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_remove_flag(expression, LV_OBJ_FLAG_SCROLLABLE);
     state->expression_parallax.object = expression;
@@ -1381,7 +1382,7 @@ lv_obj_t* Renderer::Create(RendererActions actions) {
     lv_obj_remove_style_all(state->message_viewport);
     lv_obj_set_size(state->message_viewport, kMessageWidth,
                     MessageViewportHeight());
-    lv_obj_set_pos(state->message_viewport, 34, kHeroTop + 28);
+    lv_obj_set_pos(state->message_viewport, 16, kHeroTop + 12);
     lv_obj_remove_flag(state->message_viewport, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(state->message_viewport, LV_OBJ_FLAG_CLICKABLE);
     state->message_parallax.object = state->message_viewport;
@@ -1400,7 +1401,7 @@ lv_obj_t* Renderer::Create(RendererActions actions) {
     state->editorial_rule = lv_obj_create(state->root);
     lv_obj_remove_style_all(state->editorial_rule);
     lv_obj_set_size(state->editorial_rule, 58, 4);
-    lv_obj_set_pos(state->editorial_rule, 35, kHeroTop + 190);
+    lv_obj_set_pos(state->editorial_rule, 17, 120);
     lv_obj_set_style_bg_color(state->editorial_rule,
                               lv_color_hex(colors.accent), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(state->editorial_rule, LV_OPA_COVER, LV_PART_MAIN);
@@ -1408,7 +1409,7 @@ lv_obj_t* Renderer::Create(RendererActions actions) {
 
     state->listening_hit_area = lv_obj_create(state->root);
     lv_obj_remove_style_all(state->listening_hit_area);
-    lv_obj_set_size(state->listening_hit_area, metrics::kDisplaySize,
+    lv_obj_set_size(state->listening_hit_area, metrics::kDisplayWidth,
                     kCarouselTop - kHeroTop);
     lv_obj_set_pos(state->listening_hit_area, 0, kHeroTop);
     lv_obj_add_flag(state->listening_hit_area, LV_OBJ_FLAG_CLICKABLE);
@@ -1418,8 +1419,8 @@ lv_obj_t* Renderer::Create(RendererActions actions) {
 
     state->conversation_exit_hit_area = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(state->conversation_exit_hit_area);
-    lv_obj_set_size(state->conversation_exit_hit_area, metrics::kDisplaySize,
-                    metrics::kDisplaySize);
+    lv_obj_set_size(state->conversation_exit_hit_area, metrics::kDisplayWidth,
+                    metrics::kDisplayHeight);
     lv_obj_set_pos(state->conversation_exit_hit_area, 0, 0);
     lv_obj_set_style_bg_opa(state->conversation_exit_hit_area, LV_OPA_TRANSP,
                             LV_PART_MAIN);
@@ -1432,7 +1433,7 @@ lv_obj_t* Renderer::Create(RendererActions actions) {
 
     state->carousel = lv_obj_create(state->root);
     lv_obj_remove_style_all(state->carousel);
-    lv_obj_set_size(state->carousel, metrics::kDisplaySize, kCarouselHeight);
+    lv_obj_set_size(state->carousel, metrics::kDisplayWidth, kCarouselHeight);
     lv_obj_set_pos(state->carousel, 0, kCarouselTop);
     lv_obj_remove_flag(state->carousel, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(state->carousel, LV_OBJ_FLAG_CLICKABLE);
@@ -1450,7 +1451,7 @@ lv_obj_t* Renderer::Create(RendererActions actions) {
 
     lv_obj_t* track = lv_obj_create(state->carousel);
     lv_obj_remove_style_all(track);
-    lv_obj_set_size(track, metrics::kDisplaySize, kCarouselHeight);
+    lv_obj_set_size(track, metrics::kDisplayWidth, kCarouselHeight);
     lv_obj_set_pos(track, 0, 0);
     lv_obj_remove_flag(track, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(track, LV_OBJ_FLAG_CLICKABLE);
@@ -1485,7 +1486,7 @@ lv_obj_t* Renderer::Create(RendererActions actions) {
                                LV_PART_MAIN);
     lv_obj_set_style_text_color(state->standby_time,
                                 lv_color_hex(colors.text), LV_PART_MAIN);
-    lv_obj_set_pos(state->standby_time, metrics::kSystemPadding, 548);
+    lv_obj_set_pos(state->standby_time, metrics::kSystemPadding, 316);
     lv_obj_set_style_translate_y(state->standby_time, kStandbyBottomOffset,
                                  LV_PART_MAIN);
     lv_obj_add_flag(state->standby_time, LV_OBJ_FLAG_HIDDEN);
@@ -1496,7 +1497,7 @@ lv_obj_t* Renderer::Create(RendererActions actions) {
                                LV_PART_MAIN);
     lv_obj_set_style_text_color(state->standby_date,
                                 lv_color_hex(colors.text), LV_PART_MAIN);
-    lv_obj_set_pos(state->standby_date, metrics::kSystemPadding, 612);
+    lv_obj_set_pos(state->standby_date, metrics::kSystemPadding, 374);
     lv_obj_set_style_translate_y(state->standby_date, kStandbyBottomOffset,
                                  LV_PART_MAIN);
     lv_obj_add_flag(state->standby_date, LV_OBJ_FLAG_HIDDEN);
@@ -1504,7 +1505,7 @@ lv_obj_t* Renderer::Create(RendererActions actions) {
     state->standby_rule = lv_obj_create(state->root);
     lv_obj_remove_style_all(state->standby_rule);
     lv_obj_set_size(state->standby_rule, 58, 4);
-    lv_obj_set_pos(state->standby_rule, metrics::kSystemPadding, 674);
+    lv_obj_set_pos(state->standby_rule, metrics::kSystemPadding, 428);
     lv_obj_set_style_bg_color(state->standby_rule,
                               lv_color_hex(colors.accent), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(state->standby_rule, LV_OPA_COVER, LV_PART_MAIN);
