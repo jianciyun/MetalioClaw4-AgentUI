@@ -10,7 +10,7 @@
 namespace agent_ui {
 namespace {
 
-constexpr int32_t kProgressWidth = 636;
+constexpr int32_t kProgressWidth = 288;
 lv_obj_t* s_title = nullptr;
 lv_obj_t* s_detail = nullptr;
 lv_obj_t* s_progress = nullptr;
@@ -33,8 +33,8 @@ lv_obj_t* BootView::Create() {
 
     lv_obj_t* expression = lv_obj_create(screen);
     lv_obj_remove_style_all(expression);
-    lv_obj_set_size(expression, 600, 400);
-    lv_obj_set_pos(expression, 60, 110);
+    lv_obj_set_size(expression, 264, 176);
+    lv_obj_set_pos(expression, 28, 64);
     lv_obj_remove_flag(expression, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(expression, LV_OBJ_FLAG_CLICKABLE);
     auto* expression_player = new ExpressionPlayer(expression);
@@ -44,8 +44,8 @@ lv_obj_t* BootView::Create() {
 
     lv_obj_t* copy = lv_obj_create(screen);
     lv_obj_remove_style_all(copy);
-    lv_obj_set_size(copy, 636, 183);
-    lv_obj_align(copy, LV_ALIGN_BOTTOM_LEFT, metrics::kSystemPadding, -34);
+    lv_obj_set_size(copy, 288, 96);
+    lv_obj_align(copy, LV_ALIGN_BOTTOM_LEFT, metrics::kSystemPadding, -16);
     lv_obj_remove_flag(copy, LV_OBJ_FLAG_SCROLLABLE);
 
     lv_obj_t* rule = lv_obj_create(copy);
@@ -59,25 +59,25 @@ lv_obj_t* BootView::Create() {
     lv_label_set_text(s_title, "正在启动");
     lv_obj_set_style_text_font(s_title, fonts::LargeBold(), LV_PART_MAIN);
     lv_obj_set_style_text_color(s_title, lv_color_hex(colors.text), LV_PART_MAIN);
-    lv_obj_align_to(s_title, rule, LV_ALIGN_OUT_BOTTOM_LEFT, 0, 22);
+    lv_obj_align_to(s_title, rule, LV_ALIGN_OUT_BOTTOM_LEFT, 0, 8);
 
     s_detail = lv_label_create(copy);
     lv_label_set_text(s_detail, "正在检查外部 App");
     lv_obj_set_style_text_font(s_detail, fonts::Medium(), LV_PART_MAIN);
     lv_obj_set_style_text_color(s_detail, lv_color_hex(colors.muted), LV_PART_MAIN);
-    lv_obj_align_to(s_detail, s_title, LV_ALIGN_OUT_BOTTOM_LEFT, 0, 12);
+    lv_obj_align_to(s_detail, s_title, LV_ALIGN_OUT_BOTTOM_LEFT, 0, 4);
 
     lv_obj_t* track = lv_obj_create(copy);
     lv_obj_remove_style_all(track);
-    lv_obj_set_size(track, 636, 12);
+    lv_obj_set_size(track, 288, 6);
     lv_obj_set_style_bg_color(track, lv_color_hex(colors.raised), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(track, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_radius(track, 0, LV_PART_MAIN);
-    lv_obj_align_to(track, s_detail, LV_ALIGN_OUT_BOTTOM_LEFT, 0, 24);
+    lv_obj_align_to(track, s_detail, LV_ALIGN_OUT_BOTTOM_LEFT, 0, 12);
 
     s_progress = lv_obj_create(track);
     lv_obj_remove_style_all(s_progress);
-    lv_obj_set_size(s_progress, 0, 12);
+    lv_obj_set_size(s_progress, 0, 6);
     lv_obj_set_style_bg_color(s_progress, lv_color_hex(colors.accent), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_progress, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_radius(s_progress, 0, LV_PART_MAIN);
