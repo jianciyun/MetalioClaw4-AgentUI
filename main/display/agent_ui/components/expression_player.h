@@ -71,9 +71,12 @@ private:
     };
 
     static constexpr int kGridSize = 56;
-    static constexpr int kExpressionWidth = 600;
-    static constexpr int kExpressionHeight = 400;
-    static constexpr int kLogicalExtent = 600;
+    // 320x480 panel: A8 surface scaled from the 720-panel 600x400 buffer.
+    // Geometry stays in the 56-cell grid coordinate system, so shrinking the
+    // logical extent shrinks the rendered expression proportionally.
+    static constexpr int kExpressionWidth = 264;
+    static constexpr int kExpressionHeight = 176;
+    static constexpr int kLogicalExtent = 264;
     static constexpr int kLogicalOriginY =
         (kExpressionHeight - kLogicalExtent) / 2;
     static constexpr size_t kMaskBytes =
