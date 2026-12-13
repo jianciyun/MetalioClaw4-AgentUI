@@ -27,12 +27,12 @@ namespace {
 constexpr char kTag[] = "AgentStandby";
 constexpr uint32_t kScreenOffDelayMs = 10000;
 constexpr uint8_t kDimBrightnessPercent = 5;
-constexpr int kSliderX = 30;
-constexpr int kSliderY = 602;
-constexpr int kSliderWidth = 660;
+constexpr int kSliderX = 16;
+constexpr int kSliderY = 408;
+constexpr int kSliderWidth = 288;
 constexpr int kSliderHeight = metrics::kBottomPrimaryActionHeight;
-constexpr int kSliderInset = 4;
-constexpr int kSliderThumbSize = 96;
+constexpr int kSliderInset = 3;
+constexpr int kSliderThumbSize = 48;
 constexpr int kSliderRange =
     kSliderWidth - kSliderThumbSize - kSliderInset * 2;
 constexpr int kUnlockThreshold =
@@ -167,8 +167,8 @@ void CreateLockUi() {
     const auto& colors = Theme::Get().colors();
     s_ui.lock_overlay = lv_obj_create(s_ui.source_screen);
     lv_obj_remove_style_all(s_ui.lock_overlay);
-    lv_obj_set_size(s_ui.lock_overlay, metrics::kDisplaySize,
-                    metrics::kDisplaySize);
+    lv_obj_set_size(s_ui.lock_overlay, metrics::kDisplayWidth,
+                    metrics::kDisplayHeight);
     lv_obj_set_pos(s_ui.lock_overlay, 0, 0);
     lv_obj_set_style_bg_color(
         s_ui.lock_overlay, lv_color_hex(colors.background), LV_PART_MAIN);
@@ -181,26 +181,26 @@ void CreateLockUi() {
                                LV_PART_MAIN);
     lv_obj_set_style_text_color(s_ui.time_label, lv_color_hex(colors.text),
                                 LV_PART_MAIN);
-    lv_obj_set_pos(s_ui.time_label, metrics::kSystemPadding, 100);
+    lv_obj_set_pos(s_ui.time_label, metrics::kSystemPadding, 52);
 
     s_ui.date_label = lv_label_create(s_ui.lock_overlay);
     lv_obj_set_style_text_font(s_ui.date_label, fonts::LargeBold(),
                                LV_PART_MAIN);
     lv_obj_set_style_text_color(s_ui.date_label, lv_color_hex(colors.text),
                                 LV_PART_MAIN);
-    lv_obj_set_pos(s_ui.date_label, metrics::kSystemPadding, 166);
+    lv_obj_set_pos(s_ui.date_label, metrics::kSystemPadding, 104);
 
     lv_obj_t* rule = lv_obj_create(s_ui.lock_overlay);
     lv_obj_remove_style_all(rule);
-    lv_obj_set_size(rule, 58, 4);
-    lv_obj_set_pos(rule, metrics::kSystemPadding, 240);
+    lv_obj_set_size(rule, 44, 3);
+    lv_obj_set_pos(rule, metrics::kSystemPadding, 148);
     lv_obj_set_style_bg_color(rule, lv_color_hex(colors.accent), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(rule, LV_OPA_COVER, LV_PART_MAIN);
 
     lv_obj_t* expression_host = lv_obj_create(s_ui.lock_overlay);
     lv_obj_remove_style_all(expression_host);
-    lv_obj_set_size(expression_host, 600, 400);
-    lv_obj_set_pos(expression_host, 60, 218);
+    lv_obj_set_size(expression_host, 264, 176);
+    lv_obj_set_pos(expression_host, 28, 196);
     lv_obj_remove_flag(expression_host, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(expression_host, LV_OBJ_FLAG_CLICKABLE);
     s_ui.expression = new ExpressionPlayer(expression_host);
@@ -243,7 +243,7 @@ void CreateLockUi() {
     lv_obj_remove_style_all(s_ui.slider_thumb);
     lv_obj_set_size(s_ui.slider_thumb, kSliderThumbSize, kSliderThumbSize);
     lv_obj_set_pos(s_ui.slider_thumb, kSliderInset, kSliderInset);
-    lv_obj_set_style_radius(s_ui.slider_thumb, 12, LV_PART_MAIN);
+    lv_obj_set_style_radius(s_ui.slider_thumb, 8, LV_PART_MAIN);
     lv_obj_set_style_bg_color(
         s_ui.slider_thumb, lv_color_hex(colors.accent), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_ui.slider_thumb, LV_OPA_COVER, LV_PART_MAIN);
@@ -304,8 +304,8 @@ void EnterScreenOff() {
     }
     s_ui.black_overlay = lv_obj_create(s_ui.lock_overlay);
     lv_obj_remove_style_all(s_ui.black_overlay);
-    lv_obj_set_size(s_ui.black_overlay, metrics::kDisplaySize,
-                    metrics::kDisplaySize);
+    lv_obj_set_size(s_ui.black_overlay, metrics::kDisplayWidth,
+                    metrics::kDisplayHeight);
     lv_obj_set_pos(s_ui.black_overlay, 0, 0);
     lv_obj_set_style_bg_color(s_ui.black_overlay, lv_color_black(),
                               LV_PART_MAIN);
