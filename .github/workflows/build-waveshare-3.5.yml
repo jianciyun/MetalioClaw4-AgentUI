@@ -106,6 +106,14 @@ jobs:
           # 小分配不强制内部（默认 16K 会把碎片挤进内部），保 DMA 池完整
           s = upsert(s, 'CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=4096')
 
+          # 13) LVGL 色深 24->16：metalio 是 RGB888 MIPI 屏（LV_COLOR_DEPTH=24），
+          #     本板 ST7796 SPI 面板 16bpp。esp_lvgl_adapter 按编译色深分配画布并直送
+          #     draw_bitmap，24bpp 数据喂 16bpp 面板产生 3:2 字节错位花屏（实测）。
+          #     SPI 16bpp 无需 16_SWAP（小智同板全工程默认 16/无 swap 实证跑通）。
+          s = upsert(s, 'CONFIG_LV_COLOR_DEPTH_16=y')
+          s = upsert(s, 'CONFIG_LV_COLOR_DEPTH=16')
+          s = deselect(s, 'CONFIG_LV_COLOR_DEPTH_24')
+
           io.open(path, 'w', encoding='utf-8').write(s)
           print('sdkconfig patched for Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5 (16MB)')
           PYEOF
