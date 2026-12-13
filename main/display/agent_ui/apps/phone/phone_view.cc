@@ -51,7 +51,7 @@ constexpr int kPanelWidth   = agent_ui::metrics::kDisplaySize;
 constexpr int kPanelHeight  = agent_ui::metrics::kBottomActionContentHeight;
 constexpr int kPad          = agent_ui::metrics::kPagePadding;
 constexpr int kHeaderH      = 0;
-constexpr int kNumberAreaH  = 100;  // 容纳 50px 号码字 + 状态行
+constexpr int kNumberAreaH  = 68;  // 28px 号码字 + 状态行
 constexpr int kKeypadY      = kHeaderH + kNumberAreaH;
 constexpr int kKeypadH      = kPanelHeight - kKeypadY;
 
@@ -59,15 +59,15 @@ constexpr int kKeypadH      = kPanelHeight - kKeypadY;
 // We hand-place the number label, the status line, and the backspace button
 // so the backspace's vertical center sits exactly on the number's vertical
 // center -- making the trio read as a single horizontal row.
-constexpr int kNumberLblTop = 8;
-constexpr int kStatusLblTop = 70;
-constexpr int kStatusLblH   = 24;
+constexpr int kNumberLblTop = 4;
+constexpr int kStatusLblTop = 44;
+constexpr int kStatusLblH   = 18;
 
 // 数字区：3 列 × 4 行（末行仅 0 居中）；拨打键贴屏幕右下角放大。
 constexpr int kDigitRows    = 4;
 constexpr int kKeypadCols   = 3;
-constexpr int kKeypadSidePad = 58;
-constexpr int kKeypadVerticalPad = 8;
+constexpr int kKeypadSidePad = 8;
+constexpr int kKeypadVerticalPad = 4;
 
 // ----- keypad table ---------------------------------------------------------
 struct KeyDef {
