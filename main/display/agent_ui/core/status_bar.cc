@@ -72,7 +72,7 @@ void StatusBar::Create() {
     const auto& colors = Theme::Get().colors();
     root_ = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(root_);
-    lv_obj_set_size(root_, metrics::kDisplaySize, metrics::kStatusBarHeight);
+    lv_obj_set_size(root_, metrics::kDisplayWidth, metrics::kStatusBarHeight);
     lv_obj_set_pos(root_, 0, 0);
     lv_obj_set_style_bg_color(root_, lv_color_hex(colors.background), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(root_, LV_OPA_COVER, LV_PART_MAIN);
@@ -81,41 +81,41 @@ void StatusBar::Create() {
 
     left_cluster_ = lv_obj_create(root_);
     lv_obj_remove_style_all(left_cluster_);
-    lv_obj_set_size(left_cluster_, 174, 34);
-    lv_obj_align(left_cluster_, LV_ALIGN_LEFT_MID, 34, 0);
+    lv_obj_set_size(left_cluster_, 108, 26);
+    lv_obj_align(left_cluster_, LV_ALIGN_LEFT_MID, 16, 0);
     lv_obj_set_flex_flow(left_cluster_, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(left_cluster_, LV_FLEX_ALIGN_START,
                           LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_column(left_cluster_, 12, LV_PART_MAIN);
+    lv_obj_set_style_pad_column(left_cluster_, 6, LV_PART_MAIN);
     lv_obj_remove_flag(left_cluster_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(left_cluster_, LV_OBJ_FLAG_CLICKABLE);
 
     bluetooth_icon_ = lv_label_create(left_cluster_);
     lv_label_set_text(bluetooth_icon_, FONT_AWESOME_BLUETOOTH);
-    lv_obj_set_style_text_font(bluetooth_icon_, fonts::IconLarge(), LV_PART_MAIN);
+    lv_obj_set_style_text_font(bluetooth_icon_, fonts::Icon(), LV_PART_MAIN);
     lv_obj_set_style_text_color(bluetooth_icon_, lv_color_hex(colors.text), LV_PART_MAIN);
-    lv_obj_set_width(bluetooth_icon_, 28);
+    lv_obj_set_width(bluetooth_icon_, 20);
     lv_obj_set_style_text_align(bluetooth_icon_, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-    lv_obj_set_style_translate_y(bluetooth_icon_, -4, LV_PART_MAIN);
+    lv_obj_set_style_translate_y(bluetooth_icon_, -2, LV_PART_MAIN);
     lv_obj_add_flag(bluetooth_icon_, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(bluetooth_icon_, LV_OBJ_FLAG_CLICKABLE);
 
     network_icon_ = lv_image_create(left_cluster_);
     lv_image_set_src(network_icon_, &status_signal_assets::kWifi0);
-    lv_obj_set_size(network_icon_, 28, 28);
-    lv_obj_set_style_translate_y(network_icon_, -4, LV_PART_MAIN);
+    lv_obj_set_size(network_icon_, 20, 20);
+    lv_obj_set_style_translate_y(network_icon_, -2, LV_PART_MAIN);
     SetA8Color(network_icon_, colors.text);
     lv_obj_remove_flag(network_icon_, LV_OBJ_FLAG_CLICKABLE);
 
     time_label_ = lv_label_create(left_cluster_);
     lv_obj_set_style_text_font(time_label_, fonts::MediumBold(), LV_PART_MAIN);
     lv_obj_set_style_text_color(time_label_, lv_color_hex(colors.text), LV_PART_MAIN);
-    lv_obj_set_width(time_label_, 120);
+    lv_obj_set_width(time_label_, 56);
     lv_obj_set_style_text_align(time_label_, LV_TEXT_ALIGN_LEFT, LV_PART_MAIN);
 
     agent_cluster_ = lv_obj_create(root_);
     lv_obj_remove_style_all(agent_cluster_);
-    lv_obj_set_size(agent_cluster_, 240, metrics::kStatusBarHeight);
+    lv_obj_set_size(agent_cluster_, 120, metrics::kStatusBarHeight);
     lv_obj_align(agent_cluster_, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_flex_flow(agent_cluster_, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(agent_cluster_, LV_FLEX_ALIGN_CENTER,
@@ -126,7 +126,7 @@ void StatusBar::Create() {
 
     agent_dot_ = lv_obj_create(agent_cluster_);
     lv_obj_remove_style_all(agent_dot_);
-    lv_obj_set_size(agent_dot_, 10, 10);
+    lv_obj_set_size(agent_dot_, 8, 8);
     lv_obj_set_style_radius(agent_dot_, LV_RADIUS_CIRCLE, LV_PART_MAIN);
     lv_obj_set_style_bg_color(agent_dot_, lv_color_hex(colors.muted), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(agent_dot_, LV_OPA_COVER, LV_PART_MAIN);
@@ -139,8 +139,8 @@ void StatusBar::Create() {
 
     right_cluster_ = lv_obj_create(root_);
     lv_obj_remove_style_all(right_cluster_);
-    lv_obj_set_size(right_cluster_, 119, metrics::kStatusBarHeight);
-    lv_obj_align(right_cluster_, LV_ALIGN_RIGHT_MID, -34, 0);
+    lv_obj_set_size(right_cluster_, 86, metrics::kStatusBarHeight);
+    lv_obj_align(right_cluster_, LV_ALIGN_RIGHT_MID, -16, 0);
     lv_obj_set_flex_flow(right_cluster_, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(right_cluster_, LV_FLEX_ALIGN_START,
                           LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -149,31 +149,31 @@ void StatusBar::Create() {
 
     battery_group_ = lv_obj_create(right_cluster_);
     lv_obj_remove_style_all(battery_group_);
-    lv_obj_set_size(battery_group_, 119, 34);
+    lv_obj_set_size(battery_group_, 86, 26);
     lv_obj_set_flex_flow(battery_group_, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(battery_group_, LV_FLEX_ALIGN_START,
                           LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_column(battery_group_, 9, LV_PART_MAIN);
+    lv_obj_set_style_pad_column(battery_group_, 5, LV_PART_MAIN);
     lv_obj_remove_flag(battery_group_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(battery_group_, LV_OBJ_FLAG_CLICKABLE);
 
     battery_label_ = lv_label_create(battery_group_);
     StyleLabel(battery_label_);
     lv_obj_set_style_text_font(battery_label_, fonts::MediumBold(), LV_PART_MAIN);
-    lv_obj_set_width(battery_label_, 68);
+    lv_obj_set_width(battery_label_, 44);
     lv_obj_set_style_text_align(battery_label_, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
 
     battery_icon_ = lv_obj_create(battery_group_);
     lv_obj_remove_style_all(battery_icon_);
-    lv_obj_set_size(battery_icon_, 42, 28);
-    lv_obj_set_style_translate_y(battery_icon_, -3, LV_PART_MAIN);
+    lv_obj_set_size(battery_icon_, 26, 18);
+    lv_obj_set_style_translate_y(battery_icon_, -2, LV_PART_MAIN);
     lv_obj_remove_flag(battery_icon_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_flag(battery_icon_, LV_OBJ_FLAG_CLICKABLE);
 
     battery_outline_ = lv_obj_create(battery_icon_);
     lv_obj_remove_style_all(battery_outline_);
-    lv_obj_set_size(battery_outline_, 36, 24);
-    lv_obj_set_pos(battery_outline_, 0, 2);
+    lv_obj_set_size(battery_outline_, 21, 15);
+    lv_obj_set_pos(battery_outline_, 0, 1);
     lv_obj_set_style_radius(battery_outline_, 4, LV_PART_MAIN);
     lv_obj_set_style_border_width(battery_outline_, 2, LV_PART_MAIN);
     lv_obj_set_style_border_color(battery_outline_, lv_color_hex(colors.text),
@@ -184,8 +184,8 @@ void StatusBar::Create() {
     for (size_t index = 0; index < battery_cells_.size(); ++index) {
         battery_cells_[index] = lv_obj_create(battery_icon_);
         lv_obj_remove_style_all(battery_cells_[index]);
-        lv_obj_set_size(battery_cells_[index], 7, 14);
-        lv_obj_set_pos(battery_cells_[index], 5 + static_cast<int>(index) * 10, 7);
+        lv_obj_set_size(battery_cells_[index], 4, 9);
+        lv_obj_set_pos(battery_cells_[index], 3 + static_cast<int>(index) * 5, 3);
         lv_obj_set_style_radius(battery_cells_[index], 1, LV_PART_MAIN);
         lv_obj_set_style_bg_color(
             battery_cells_[index], lv_color_hex(colors.text), LV_PART_MAIN);
@@ -196,8 +196,8 @@ void StatusBar::Create() {
 
     battery_tip_ = lv_obj_create(battery_icon_);
     lv_obj_remove_style_all(battery_tip_);
-    lv_obj_set_size(battery_tip_, 4, 10);
-    lv_obj_set_pos(battery_tip_, 37, 9);
+    lv_obj_set_size(battery_tip_, 2, 7);
+    lv_obj_set_pos(battery_tip_, 21, 5);
     lv_obj_set_style_radius(battery_tip_, 1, LV_PART_MAIN);
     lv_obj_set_style_bg_color(battery_tip_, lv_color_hex(colors.text), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(battery_tip_, LV_OPA_COVER, LV_PART_MAIN);
@@ -236,7 +236,7 @@ void StatusBar::Refresh(bool force) {
     const bool bluetooth_enabled = bluetooth::Adapter::Get().IsEnabled();
     const bool bluetooth_connected = bluetooth_enabled &&
                                      bluetooth::Adapter::Get().IsConnected();
-    lv_obj_set_width(left_cluster_, bluetooth_enabled ? 214 : 174);
+    lv_obj_set_width(left_cluster_, bluetooth_enabled ? 134 : 108);
     if (force || last_bluetooth_enabled_ != bluetooth_enabled ||
         last_bluetooth_connected_ != bluetooth_connected) {
         last_bluetooth_enabled_ = bluetooth_enabled;
