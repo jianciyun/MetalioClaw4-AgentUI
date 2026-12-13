@@ -44,24 +44,30 @@ private:
 };
 
 namespace metrics {
-constexpr int kDisplaySize = 720;
-constexpr int kStatusBarHeight = 62;
-constexpr int kAppHeaderHeight = 98;
+// Waveshare 3.5" ST7796 panel: 320x480 portrait. The original MetalioClaw4
+// UI was authored for a 720x720 square panel; these metrics drive the portbed
+// 320x480 layout. kDisplaySize is kept as a legacy alias for views that span
+// the panel horizontally.
+constexpr int kDisplayWidth = 320;
+constexpr int kDisplayHeight = 480;
+constexpr int kDisplaySize = kDisplayWidth;
+constexpr int kStatusBarHeight = 36;
+constexpr int kAppHeaderHeight = 52;
 constexpr int kContentTop = kStatusBarHeight + kAppHeaderHeight;
-constexpr int kBottomActionBarHeight = 132;
-constexpr int kBottomActionBarY = kDisplaySize - kBottomActionBarHeight;
+constexpr int kBottomActionBarHeight = 72;
+constexpr int kBottomActionBarY = kDisplayHeight - kBottomActionBarHeight;
 constexpr int kBottomActionContentHeight =
     kBottomActionBarY - kStatusBarHeight;
-constexpr int kRadiusSmall = 8;
-constexpr int kRadiusControl = 14;
-constexpr int kRadiusPanel = 15;
+constexpr int kRadiusSmall = 5;
+constexpr int kRadiusControl = 8;
+constexpr int kRadiusPanel = 10;
 constexpr int kRadius = kRadiusSmall;
-constexpr int kPagePadding = 34;
-constexpr int kHeaderPadding = 30;
-constexpr int kSystemPadding = 42;
-constexpr int kTouchTarget = 56;
-constexpr int kBottomActionHeight = 80;
-constexpr int kBottomPrimaryActionHeight = 104;
+constexpr int kPagePadding = 16;
+constexpr int kHeaderPadding = 14;
+constexpr int kSystemPadding = 16;
+constexpr int kTouchTarget = 32;
+constexpr int kBottomActionHeight = 44;
+constexpr int kBottomPrimaryActionHeight = 56;
 constexpr int kTransitionMs = 180;
 }  // namespace metrics
 
