@@ -215,17 +215,17 @@ private:
                                         false);
     }
 
-    // ----- BOOT 键：单击仅打日志（防误触），长按 3 秒才重启（保留救砖手段）-----
-    // 背景：板上 BOOT 键位于屏幕下方板边缘，点按下半屏时手掌根部容易压到，
-    // 原先“单击即 esp_restart()”导致每触摸几次就被误触重启一次（实测 90 秒 7 次）。
-    // AgentUI 配网走触屏界面，不依赖 BOOT 键；长按语义与主流设备一致。
+    // ----- BOOT 键：彻底退役为纯日志键（任何按压都不做系统动作）-----
+    // 背景：板上 BOOT 键（GPIO35）位于屏幕下边缘，拖动下侧轮播条时手掌根部
+    // 持续压住/静电耦合拉低 GPIO35 长达 2 秒以上，长按重启语义被连续误触
+    // （实测每次重启后 2.7s 内又触发，循环重启）。物理冲突无法用时长阈值规避。
+    // 重启需求一律用断电重插；BOOT 键仅留日志供诊断。
     void InitializeButtons() {
         boot_button_.OnClick([]() {
-            ESP_LOGI(TAG, "BOOT button clicked (ignored; hold 3s to restart)");
+            ESP_LOGI(TAG, "BOOT button clicked (diagnostic only; power-cycle to restart)");
         });
-        boot_button_.OnLongPress([this]() {
-            ESP_LOGI(TAG, "BOOT button long-press, restarting");
-            esp_restart();
+        boot_button_.OnLongPress([]() {
+            ESP_LOGI(TAG, "BOOT button long-press (diagnostic only; power-cycle to restart)");
         });
     }
 
