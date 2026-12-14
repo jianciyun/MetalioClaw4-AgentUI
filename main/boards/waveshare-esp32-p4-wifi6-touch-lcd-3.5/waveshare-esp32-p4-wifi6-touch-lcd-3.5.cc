@@ -130,7 +130,11 @@ private:
             .x_max = DISPLAY_WIDTH,
             .y_max = DISPLAY_HEIGHT,
             .rst_gpio_num = TOUCH_RST_PIN,
-            .int_gpio_num = TOUCH_INT_PIN,
+            // 触摸改轮询模式：esp_lvgl_adapter 的 IRQ 模式依赖 INT 中断信号量触发
+            // 读取（with_irq 时仅中断到来才读，实测本板 FT5x06 INT 未触发中断，
+            // 触摸完全无响应）。置 NC 后 with_irq=false，每 LVGL 周期(33ms)直接
+            // I2C 轮询读取，与小智官方 esp_lvgl_port 路线行为一致（同板量产验证）。
+            .int_gpio_num = GPIO_NUM_NC,
             .levels = {
                 .reset = 0,
                 .interrupt = 0,
