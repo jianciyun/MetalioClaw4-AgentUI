@@ -916,6 +916,19 @@ void AudioService::PlaySound(const std::string_view& ogg) {
             }
 
             // Audio packet (Opus)
+            // Waveshare 3.5 fix: clamp local OGG sound assets to the codec
+            // output rate (24k on this board). libopus happily decodes to any
+            // requested rate internally (pitch-preserving), while the external
+            // silk resampler fails to initialize on the 48k->24k pair and the
+            // failed state aborts the device -- dragging the carousel fired
+            // the ratchet tick sound and crashed every time. Network TTS
+            // streams do not pass through PlaySound and stay unaffected.
+            auto sound_codec = Board::GetInstance().GetAudioCodec();
+            const int codec_out_rate =
+                sound_codec ? sound_codec->output_sample_rate() : 0;
+            if (codec_out_rate > 0 && sample_rate != codec_out_rate) {
+                sample_rate = codec_out_rate;
+            }
             auto packet = std::make_unique<AudioStreamPacket>();
             packet->sample_rate = sample_rate;
             packet->frame_duration = 60;
