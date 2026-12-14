@@ -28,6 +28,8 @@
 #include <esp_system.h>
 #include <driver/i2c_master.h>
 #include <esp_lcd_panel_io.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 
 #define TAG "WaveshareP4-3.5"
 
@@ -156,6 +158,39 @@ private:
         tp_io_config.scl_speed_hz = 400 * 1000;
         ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(i2c_bus_, &tp_io_config, &tp_io_handle));
         ESP_ERROR_CHECK(esp_lcd_touch_new_i2c_ft5x06(tp_io_handle, &tp_cfg, &touch_handle_));
+
+        // --- 触摸诊断（临时调试代码）：直接 I2C 读 FT5x06 原始寄存器 ---
+        // 0xA3 起读 6 字节 FIRMWARE ID；每秒读 0x02 TD_STATUS + 第一点坐标。
+        // 按屏时 status 应变为 01~05；恒 0 表示芯片未检测到触摸（硬件/初始化问题）。
+        {
+            uint8_t id[6] = {0};
+            esp_err_t id_err = esp_lcd_panel_io_rx_param(tp_io_handle, 0xA3, id, sizeof(id));
+            ESP_LOGI(TAG, "FTdbg: ID(0xA3) err=%d %02X %02X %02X %02X %02X %02X",
+                     id_err, id[0], id[1], id[2], id[3], id[4], id[5]);
+            uint8_t mode[2] = {0};
+            esp_err_t mode_err = esp_lcd_panel_io_rx_param(tp_io_handle, 0x00, mode, sizeof(mode));
+            ESP_LOGI(TAG, "FTdbg: MODE(0x00) err=%d %02X %02X", mode_err, mode[0], mode[1]);
+            esp_lcd_panel_io_handle_t dbg_io = tp_io_handle;
+            xTaskCreate(
+                [](void* arg) {
+                    auto* io = static_cast<esp_lcd_panel_io_handle_t>(arg);
+                    uint8_t pts[11] = {0};
+                    uint8_t last = 0xFF;
+                    while (true) {
+                        esp_err_t e = esp_lcd_panel_io_rx_param(io, 0x02, pts, sizeof(pts));
+                        // pts[0]=TD_STATUS(触点数), pts[1..2]=XH/XL, pts[3..4]=YH/YL
+                        if (e == ESP_OK && pts[0] != last) {
+                            ESP_LOGI("FTdbg", "raw touch status=0x%02X x=%u y=%u",
+                                     pts[0],
+                                     ((pts[1] & 0x0F) << 8) | pts[2],
+                                     ((pts[3] & 0x0F) << 8) | pts[4]);
+                            last = pts[0];
+                        }
+                        vTaskDelay(pdMS_TO_TICKS(250));
+                    }
+                },
+                "ft_dbg", 4096, dbg_io, 5, nullptr);
+        }
     }
 
     // ----- LVGL 显示（AgentUI 通路，接受任意 esp_lcd panel 句柄）-----
