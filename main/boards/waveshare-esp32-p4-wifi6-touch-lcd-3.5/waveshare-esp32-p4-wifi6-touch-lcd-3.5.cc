@@ -215,10 +215,16 @@ private:
                                         false);
     }
 
-    // ----- BOOT 键：单击重启（配网等操作走触屏界面，不依赖本键）-----
+    // ----- BOOT 键：单击仅打日志（防误触），长按 3 秒才重启（保留救砖手段）-----
+    // 背景：板上 BOOT 键位于屏幕下方板边缘，点按下半屏时手掌根部容易压到，
+    // 原先“单击即 esp_restart()”导致每触摸几次就被误触重启一次（实测 90 秒 7 次）。
+    // AgentUI 配网走触屏界面，不依赖 BOOT 键；长按语义与主流设备一致。
     void InitializeButtons() {
-        boot_button_.OnClick([this]() {
-            ESP_LOGI(TAG, "BOOT button clicked, restarting");
+        boot_button_.OnClick([]() {
+            ESP_LOGI(TAG, "BOOT button clicked (ignored; hold 3s to restart)");
+        });
+        boot_button_.OnLongPress([this]() {
+            ESP_LOGI(TAG, "BOOT button long-press, restarting");
             esp_restart();
         });
     }
