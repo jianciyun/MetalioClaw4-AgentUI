@@ -71,21 +71,21 @@ void WifiBoard::EnterWifiConfigMode() {
 
 void WifiBoard::StartNetwork() {
     // User can press BOOT button while starting to enter WiFi configuration mode
-    // if (wifi_config_mode_) {
-    //     EnterWifiConfigMode();
-    //     return;
-    // }
+    // 第19轮恢复：曾屏上“重置配网”写入 force_ap=1 后重启，需在此消费该标志
+    if (wifi_config_mode_) {
+        EnterWifiConfigMode();
+        return;
+    }
 
     // If no WiFi SSID is configured, enter WiFi configuration mode
     auto& ssid_manager = SsidManager::GetInstance();
     auto ssid_list = ssid_manager.GetSsidList();
     if (ssid_list.empty()) {
-        // wifi_config_mode_ = true;
-        // EnterWifiConfigMode();
-        ESP_LOGI(TAG, "请在WIFI配置连接网络");
-        while (true) {
-            vTaskDelay(pdMS_TO_TICKS(10000));
-        }
+        // 第19轮恢复：无凭据时进入配网模式（上游源版行为），
+        // 启动 Xiaozhi-XXX 热点，手机连热点后浏览器 192.168.4.1 填 WiFi 账号密码；
+        // 配网组件保存凭据后自动 esp_restart，重启即走正常 STA 连接路径。
+        wifi_config_mode_ = true;
+        EnterWifiConfigMode();
         return;
     }
 
