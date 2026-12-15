@@ -36,6 +36,9 @@ namespace {
 namespace controls = ui_components;
 namespace panels_ui = settings_panels_ui;
 
+// 第23轮（坑16）：底部改 3x2 tab 后不再放返回按钮，右滑返回替代
+void OnSettingsSwipeBack() { Navigation::Get().Back(); }
+
 network::Module s_network_module;
 bluetooth::Module s_bluetooth_module;
 
@@ -665,31 +668,40 @@ lv_obj_t* SettingsView::Create() {
     s_hermes_test_active.store(false);
     s_hermes_test_status.clear();
     s_hermes_apply_status.clear();
-    auto shell = CreateAppShell("设置", nullptr);
+    auto shell = CreateAppShell("设置", nullptr, /*show_back=*/false);
     s_ui.root = shell.root;
     s_ui.current = Panel::General;
     s_ui.ai_config = ai_provider_config::Load();
     lv_obj_add_event_cb(shell.root, OnDeleted, LV_EVENT_DELETE, nullptr);
     AttachAppLifecycle(shell.root, SettingsLifecycleCallback);
+    // 底栏腾给六 tab 后，退出设置改用右滑返回（与相机/文件页一致的通用手势）
+    AttachSwipeBack(shell.root, OnSettingsSwipeBack);
 
     const auto& colors = Theme::Get().colors();
+    // 第23轮（坑16·320宽适配）：原版 720 宽下六 tab 单行均分仍有约 110px/个；
+    // 320 宽单行仅剩 45px/个，中文两字标签溢出互叠（“返回”与箭头重合同源）。
+    // 改为 3 列x2 行网格，每格约 101px，两字标签从容摆放。
     lv_obj_t* tab_bar = lv_obj_create(shell.actions);
     lv_obj_remove_style_all(tab_bar);
-    lv_obj_set_height(tab_bar, metrics::kBottomActionHeight);
+    lv_obj_set_height(tab_bar, LV_SIZE_CONTENT);
     lv_obj_set_flex_grow(tab_bar, 1);
     lv_obj_set_style_bg_color(tab_bar, lv_color_hex(colors.raised), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(tab_bar, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_radius(tab_bar, metrics::kRadiusControl, LV_PART_MAIN);
     lv_obj_set_style_clip_corner(tab_bar, true, LV_PART_MAIN);
-    lv_obj_set_flex_flow(tab_bar, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_all(tab_bar, 3, LV_PART_MAIN);
+    lv_obj_set_style_pad_row(tab_bar, 3, LV_PART_MAIN);
+    lv_obj_set_style_pad_column(tab_bar, 3, LV_PART_MAIN);
+    lv_obj_set_flex_flow(tab_bar, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_remove_flag(tab_bar, LV_OBJ_FLAG_SCROLLABLE);
+    // tab 按钮上拖动不触发滑动返回（点击不受影响）
+    IgnoreSwipeBack(tab_bar, true);
 
     for (size_t i = 0; i < s_ui.tabs.size(); ++i) {
         lv_obj_t* tab = controls::CreateButton(tab_bar);
         lv_obj_remove_style_all(tab);
-        lv_obj_set_height(tab, metrics::kBottomActionHeight);
-        lv_obj_set_flex_grow(tab, 1);
-        lv_obj_set_style_radius(tab, 12, LV_PART_MAIN);
+        lv_obj_set_size(tab, LV_PCT(32), 26);
+        lv_obj_set_style_radius(tab, 8, LV_PART_MAIN);
         lv_obj_add_event_cb(tab, OnTabClicked, LV_EVENT_CLICKED,
                             reinterpret_cast<void*>(i));
 
@@ -700,8 +712,8 @@ lv_obj_t* SettingsView::Create() {
 
         lv_obj_t* indicator = lv_obj_create(tab);
         lv_obj_remove_style_all(indicator);
-        lv_obj_set_size(indicator, LV_PCT(68), 4);
-        lv_obj_align(indicator, LV_ALIGN_TOP_MID, 0, 0);
+        lv_obj_set_size(indicator, LV_PCT(50), 2);
+        lv_obj_align(indicator, LV_ALIGN_BOTTOM_MID, 0, -1);
         lv_obj_set_style_bg_color(indicator, lv_color_hex(colors.accent),
                                  LV_PART_MAIN);
         lv_obj_set_style_bg_opa(indicator, LV_OPA_TRANSP, LV_PART_MAIN);
@@ -710,6 +722,10 @@ lv_obj_t* SettingsView::Create() {
         s_ui.tabs[i] = tab;
         s_ui.tab_labels[i] = label;
         s_ui.tab_indicators[i] = indicator;
+        if (i == 2) {
+            // 第4个 tab 前换行（flex wrap 按宽度自适应，这里主动折行保证稳定 3+3）
+            // LVGL flex wrap 不支持 break，用固定百分比宽 32% 实现（3个+两个间隔刚好）
+        }
     }
 
     s_ui.panel = lv_obj_create(shell.content);
