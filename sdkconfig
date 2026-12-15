@@ -4103,9 +4103,11 @@ CONFIG_ESP_WIFI_REMOTE_IDF_SPECIFIC_ADDED=y
 # default:
 # CONFIG_SLAVE_IDF_TARGET_ESP32C2 is not set
 # default:
-# CONFIG_SLAVE_IDF_TARGET_ESP32C6 is not set
+# 第21轮：决策层 choice 本体换 C6（第20轮只改了外壳层被 kconfgen 联动吐回；
+# CI 实证 -> using SLAVE_IDF_TARGET_ESP32C5，wifi_remote 1.6.3 Kconfig 默认即 C6）
+CONFIG_SLAVE_IDF_TARGET_ESP32C6=y
 # default:
-CONFIG_SLAVE_IDF_TARGET_ESP32C5=y
+# CONFIG_SLAVE_IDF_TARGET_ESP32C5 is not set
 # default:
 # CONFIG_SLAVE_IDF_TARGET_ESP32C61 is not set
 # default:
