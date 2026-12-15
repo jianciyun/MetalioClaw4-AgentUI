@@ -219,7 +219,12 @@ ActionButtonParts AddBottomActionButton(
     const auto& colors = Theme::Get().colors();
     parts.root = CreateButton(bar);
     lv_obj_remove_style_all(parts.root);
-    lv_obj_set_size(parts.root, 72, metrics::kBottomActionHeight);
+    // 第23轮（坑16·320宽适配）：原 720 宽固定 72px；在 320 宽多按钮底栏下
+    // 多个 72px 相加溢出，图标(TOP_MID+12)与文字(BOTTOM_MID-8)视觉互叠。
+    // 改内容自适应宽（LV_SIZE_CONTENT）+ 左右内边距，高度保持 kBottomActionHeight。
+    lv_obj_set_size(parts.root, LV_SIZE_CONTENT, metrics::kBottomActionHeight);
+    lv_obj_set_style_pad_left(parts.root, 8, LV_PART_MAIN);
+    lv_obj_set_style_pad_right(parts.root, 8, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(parts.root, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_bg_color(parts.root, lv_color_hex(colors.raised),
                               Selector(LV_PART_MAIN, LV_STATE_PRESSED));
