@@ -89,50 +89,6 @@ lv_obj_t* AddStatusMessage(lv_obj_t* card, const char* text, uint32_t color) {
     return message;
 }
 
-void AddStatusSpinner(lv_obj_t* well) {
-    const auto& colors = Theme::Get().colors();
-    lv_obj_t* spinner = lv_spinner_create(well);
-    lv_obj_set_size(spinner, 56, 56);
-    lv_obj_set_style_arc_color(spinner, lv_color_hex(colors.border), LV_PART_MAIN);
-    lv_obj_set_style_arc_color(spinner, lv_color_hex(colors.accent),
-                               LV_PART_INDICATOR);
-    lv_obj_set_style_arc_width(spinner, 7, LV_PART_MAIN);
-    lv_obj_set_style_arc_width(spinner, 7, LV_PART_INDICATOR);
-    lv_obj_center(spinner);
-}
-
-void AddStatusHeading(lv_obj_t* card, const char* text, uint32_t color) {
-    const auto& colors = Theme::Get().colors();
-    lv_obj_t* rule = lv_obj_create(card);
-    lv_obj_remove_style_all(rule);
-    lv_obj_set_size(rule, 58, 4);
-    lv_obj_set_pos(rule, 150, 36);
-    lv_obj_set_style_bg_color(rule, lv_color_hex(colors.accent), LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(rule, LV_OPA_COVER, LV_PART_MAIN);
-
-    lv_obj_t* heading = AddLabel(card, text, fonts::MediumBold(), color);
-    lv_obj_set_size(heading, 414, 82);
-    lv_label_set_long_mode(heading, LV_LABEL_LONG_WRAP);
-    lv_obj_set_pos(heading, 150, 54);
-}
-
-lv_obj_t* AddStatusMessage(lv_obj_t* card, const char* text, uint32_t color) {
-    const auto& colors = Theme::Get().colors();
-    lv_obj_t* divider = lv_obj_create(card);
-    lv_obj_remove_style_all(divider);
-    lv_obj_set_size(divider, 536, 1);
-    lv_obj_set_pos(divider, 30, 207);
-    lv_obj_set_style_bg_color(divider, lv_color_hex(colors.border), LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(divider, LV_OPA_COVER, LV_PART_MAIN);
-
-    lv_obj_t* message = AddLabel(card, text, fonts::Medium(), color);
-    lv_obj_set_size(message, 536, 58);
-    lv_label_set_long_mode(message, LV_LABEL_LONG_WRAP);
-    lv_obj_set_style_text_align(message, LV_TEXT_ALIGN_LEFT, LV_PART_MAIN);
-    lv_obj_set_pos(message, 30, 224);
-    return message;
-}
-
 }  // namespace
 
 void View::Attach(lv_obj_t* screen) { screen_ = screen; }
