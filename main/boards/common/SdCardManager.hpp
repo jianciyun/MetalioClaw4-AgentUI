@@ -54,7 +54,7 @@ public:
 
         sdmmc_host_t host = SDMMC_HOST_DEFAULT();
         host.slot = SDMMC_HOST_SLOT_0;
-        host.max_freq_khz = SDMMC_FREQ_SDR50;
+        host.max_freq_khz = SDMMC_FREQ_HIGHSPEED;  // 第27轮：SDR50->HIGHSPEED，对齐官方 BSP 量产频率
         host.flags &= ~SDMMC_HOST_FLAG_DDR;
         ConfigureSharedHostedController(host);
 
@@ -114,7 +114,7 @@ public:
 
         sdmmc_host_t host = SDMMC_HOST_DEFAULT();
         host.slot = SDMMC_HOST_SLOT_0;
-        host.max_freq_khz = SDMMC_FREQ_SDR50;
+        host.max_freq_khz = SDMMC_FREQ_HIGHSPEED;  // 第27轮：SDR50->HIGHSPEED，对齐官方 BSP 量产频率
         host.flags &= ~SDMMC_HOST_FLAG_DDR;
         ConfigureSharedHostedController(host);
         host.pwr_ctrl_handle = pwr_ctrl_;
@@ -270,17 +270,18 @@ private:
     }
 
     static sdmmc_slot_config_t MakeSlotConfig() {
+        // 第27轮（坑18收尾·SD 卡挂载 40ms 无响应）：P4 slot 0 必须走 IO MUX
+        // 硬件路由——微雪官方 BSP（bsp/esp32_p4_wifi6_touch_lcd_3_5.c
+        // bsp_sdcard_mount）明示 "Slot 0 uses IO MUX, so not specifying the
+        // pins here"，且 flags=0（板载外部上拉）。此前我们显式设置矩阵引脚
+        // （数值与 IO MUX 默认相同但路由方式不同），与 esp-hosted 共享控制器
+        // 场景下 slot0 信号无法路由到引脚，卡对 CMD0 零响应。
+        // 逐字段对齐官方量产组合；clk/cmd/d* 留 0 即"用 IO MUX 默认引脚"。
         sdmmc_slot_config_t slot_config = SDMMC_SLOT_CONFIG_DEFAULT();
-#ifdef SOC_SDMMC_USE_GPIO_MATRIX
-        slot_config.clk = SDMMC_CLK_PIN;
-        slot_config.cmd = SDMMC_CMD_PIN;
-        slot_config.d0 = SDMMC_D0_PIN;
-        slot_config.d1 = SDMMC_D1_PIN;
-        slot_config.d2 = SDMMC_D2_PIN;
-        slot_config.d3 = SDMMC_D3_PIN;
-#endif
+        slot_config.cd = SDMMC_SLOT_NO_CD;
+        slot_config.wp = SDMMC_SLOT_NO_WP;
         slot_config.width = 4;
-        slot_config.flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;
+        slot_config.flags = 0;
         return slot_config;
     }
 
