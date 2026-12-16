@@ -11,6 +11,7 @@
 
 #include <esp_app_desc.h>
 #include <esp_log.h>
+#include <font_awesome.h>
 #include "ai_provider_config.h"
 #include "application.h"
 #include "hermes_voice_session.h"
@@ -38,6 +39,10 @@ namespace panels_ui = settings_panels_ui;
 
 // 第23轮（坑16）：底部改 3x2 tab 后不再放返回按钮，右滑返回替代
 void OnSettingsSwipeBack() { Navigation::Get().Back(); }
+
+// 第24轮（坑16收尾）：右滑手势在可滚动设置面板上命中率低（横向拖动多被
+// 滑块/segment 控件吃掉），实测退不出设置页。content 顶部加头部行显式返回键。
+void OnBackClicked(lv_event_t*) { Navigation::Get().Back(); }
 
 network::Module s_network_module;
 bluetooth::Module s_bluetooth_module;
@@ -678,6 +683,41 @@ lv_obj_t* SettingsView::Create() {
     AttachSwipeBack(shell.root, OnSettingsSwipeBack);
 
     const auto& colors = Theme::Get().colors();
+
+    // ===== 第24轮：头部行（显式返回键 + 标题）=====
+    // AppShell 无标题栏（title 参数被 (void) 丢弃），底栏被六 tab 占满后
+    // 设置页没有任何可见退出入口。在 content 顶部加 kAppHeaderHeight 高
+    // 头部行：左侧 44x44 "←" 返回键 + 标题"设置"；panel 相应下移缩高。
+    lv_obj_t* header = lv_obj_create(shell.content);
+    lv_obj_remove_style_all(header);
+    lv_obj_set_size(header, metrics::kDisplaySize, metrics::kAppHeaderHeight);
+    lv_obj_set_pos(header, 0, 0);
+    lv_obj_remove_flag(header, LV_OBJ_FLAG_SCROLLABLE);
+
+    lv_obj_t* back_btn = controls::CreateButton(header);
+    lv_obj_remove_style_all(back_btn);
+    lv_obj_set_size(back_btn, 44, 44);
+    lv_obj_align(back_btn, LV_ALIGN_LEFT_MID, 8, 0);
+    lv_obj_set_style_bg_color(back_btn, lv_color_hex(colors.raised), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(back_btn, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_radius(back_btn, metrics::kRadiusControl, LV_PART_MAIN);
+    lv_obj_add_event_cb(back_btn, OnBackClicked, LV_EVENT_CLICKED, nullptr);
+    // 按钮上横向拖动不触发滑动返回（点击不受影响）
+    IgnoreSwipeBack(back_btn, true);
+    lv_obj_t* back_icon = lv_label_create(back_btn);
+    lv_label_set_text(back_icon, FONT_AWESOME_ARROW_LEFT);
+    lv_obj_set_style_text_font(back_icon, fonts::Icon(), LV_PART_MAIN);
+    lv_obj_set_style_text_color(back_icon, lv_color_hex(colors.text), LV_PART_MAIN);
+    lv_obj_center(back_icon);
+
+    lv_obj_t* header_title = lv_label_create(header);
+    lv_label_set_text(header_title, "设置");
+    lv_obj_set_style_text_font(header_title, fonts::MediumBold(), LV_PART_MAIN);
+    lv_obj_set_style_text_color(header_title, lv_color_hex(colors.text),
+                                LV_PART_MAIN);
+    lv_obj_align(header_title, LV_ALIGN_LEFT_MID, 64, 0);
+    // ===== 第24轮头部行结束 =====
+
     // 第23轮（坑16·320宽适配）：原版 720 宽下六 tab 单行均分仍有约 110px/个；
     // 320 宽单行仅剩 45px/个，中文两字标签溢出互叠（“返回”与箭头重合同源）。
     // 改为 3 列x2 行网格，每格约 101px，两字标签从容摆放。
@@ -690,6 +730,9 @@ lv_obj_t* SettingsView::Create() {
     lv_obj_set_style_radius(tab_bar, metrics::kRadiusControl, LV_PART_MAIN);
     lv_obj_set_style_clip_corner(tab_bar, true, LV_PART_MAIN);
     lv_obj_set_style_pad_all(tab_bar, 3, LV_PART_MAIN);
+    // 第24轮：底栏可视高 58px（72-14），tab_bar 3+26+3+26+3=61px 溢出 3px
+    // 底部 pad 被屏幕裁掉；pad_bottom 3->0 后恰为 58px 整体收进底栏。
+    lv_obj_set_style_pad_bottom(tab_bar, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_row(tab_bar, 3, LV_PART_MAIN);
     lv_obj_set_style_pad_column(tab_bar, 3, LV_PART_MAIN);
     lv_obj_set_flex_flow(tab_bar, LV_FLEX_FLOW_ROW_WRAP);
@@ -730,9 +773,11 @@ lv_obj_t* SettingsView::Create() {
 
     s_ui.panel = lv_obj_create(shell.content);
     controls::StylePanel(s_ui.panel);
+    // 第24轮：头部行占 kAppHeaderHeight，panel 下移缩高，内容不再贴底
     lv_obj_set_size(s_ui.panel, metrics::kDisplaySize,
-                    metrics::kBottomActionContentHeight);
-    lv_obj_set_pos(s_ui.panel, 0, 0);
+                    metrics::kBottomActionContentHeight -
+                        metrics::kAppHeaderHeight);
+    lv_obj_set_pos(s_ui.panel, 0, metrics::kAppHeaderHeight);
 
     // Force the initial render even though General is the default enum value.
     lv_obj_clean(s_ui.panel);
