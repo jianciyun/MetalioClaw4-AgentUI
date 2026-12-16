@@ -95,6 +95,12 @@ public:
                              "Probe: card DEAD at physical layer -- check "
                              "power/pins/timing");
                 }
+                // 第28轮b：探测完必须释放 slot，否则 VFS mount 复用 slot 时
+                // 报 ESP_ERR_INVALID_STATE(0x103)（26/27 轮的 mount 失败里
+                // 其实也叠着这个因素）。释放后控制器保留、交给 VFS 重挂。
+                esp_err_t ds_ret = sdmmc_host_deinit_slot(host.slot);
+                ESP_LOGI(kTag, "Probe: sdmmc_host_deinit_slot -> %s",
+                         esp_err_to_name(ds_ret));
             }
         }
         // ===== 第28轮探针结束 =====
