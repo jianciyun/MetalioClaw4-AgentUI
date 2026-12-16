@@ -81,7 +81,7 @@ void Keyboard::Initialize() {
     lv_obj_set_style_border_side(root_, LV_BORDER_SIDE_TOP, LV_PART_MAIN);
     lv_obj_remove_flag(root_, LV_OBJ_FLAG_SCROLLABLE);
 
-    btnm_ = lv_btnmatrix_create(root_);
+    btnm_ = lv_buttonmatrix_create(root_);
     lv_obj_set_size(btnm_, metrics::kDisplaySize, 268);
     lv_obj_set_pos(btnm_, 0, 0);
     lv_obj_set_style_bg_opa(btnm_, LV_OPA_TRANSP, LV_PART_MAIN);
@@ -93,8 +93,8 @@ void Keyboard::Initialize() {
     lv_obj_set_style_radius(btnm_, 6, LV_PART_ITEMS);
     lv_obj_set_style_translate_y(
         btnm_, 2, Selector(LV_PART_ITEMS, LV_STATE_PRESSED));
-    lv_btnmatrix_set_map(btnm_, kMapLower);
-    lv_btnmatrix_set_one_checked(btnm_, false);
+    lv_buttonmatrix_set_map(btnm_, kMapLower);
+    lv_buttonmatrix_set_one_checked(btnm_, false);
     lv_obj_add_event_cb(btnm_, ButtonCallback, LV_EVENT_VALUE_CHANGED, this);
     lv_obj_add_event_cb(root_, RootDeletedCallback, LV_EVENT_DELETE, this);
     lv_obj_add_flag(root_, LV_OBJ_FLAG_HIDDEN);
@@ -145,16 +145,16 @@ void Keyboard::SwitchPage(Page page) {
     if (btnm_ == nullptr) return;
     switch (page) {
         case Page::Lower:
-            lv_btnmatrix_set_map(btnm_, kMapLower);
+            lv_buttonmatrix_set_map(btnm_, kMapLower);
             break;
         case Page::Upper:
-            lv_btnmatrix_set_map(btnm_, kMapUpper);
+            lv_buttonmatrix_set_map(btnm_, kMapUpper);
             break;
         case Page::Number:
-            lv_btnmatrix_set_map(btnm_, kMapNumber);
+            lv_buttonmatrix_set_map(btnm_, kMapNumber);
             break;
         case Page::Symbol:
-            lv_btnmatrix_set_map(btnm_, kMapSymbol);
+            lv_buttonmatrix_set_map(btnm_, kMapSymbol);
             break;
     }
 }
@@ -164,8 +164,8 @@ void Keyboard::ButtonCallback(lv_event_t* event) {
     if (self == nullptr || self->btnm_ == nullptr) return;
     PlayHaptic(HapticStrength::Light);
 
-    const char* raw = lv_btnmatrix_get_button_text(
-        self->btnm_, lv_btnmatrix_get_selected_button(self->btnm_));
+    const char* raw = lv_buttonmatrix_get_button_text(
+        self->btnm_, lv_buttonmatrix_get_selected_button(self->btnm_));
     const char* txt = StripWidthPrefix(raw);
     if (txt == nullptr || self->textarea_ == nullptr) return;
 
@@ -176,7 +176,7 @@ void Keyboard::ButtonCallback(lv_event_t* event) {
         return;
     }
     if (strcmp(txt, "DEL") == 0) {
-        lv_textarea_del_char(self->textarea_);
+        lv_textarea_delete_char(self->textarea_);
         return;
     }
     if (strcmp(txt, "SPC") == 0) {
