@@ -8,6 +8,7 @@
 
 #include <esp_log.h>
 #include <esp_network.h>
+#include <esp_wifi.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
@@ -108,6 +109,28 @@ void WifiBoard::StartNetwork() {
         display->ShowNotification(notification.c_str(), 30000);
     });
     wifi_station.Start();
+
+    // 第25轮（坑17·隐藏 SSID）：WifiStation 的启动连接依赖扫描列表匹配
+    // （HandleScanResult 只把扫描结果里命中 ssid_list 的 AP 入队），隐藏
+    // SSID 永不出现于广播扫描结果 → 无限 "Wait for next scan"。此处对已
+    // 保存凭据直接发起连接（与配网组件 ConnectToWifi 同款路径：set_config +
+    // connect，驱动全信道扫描+定向探测），隐藏网络可达；若直连失败，
+    // STA_DISCONNECTED 后 WifiStation 原有重连/扫描兜底照常工作，可见
+    // 网络行为不变。
+    if (!ssid_list.empty()) {
+        wifi_config_t direct_cfg = {};
+        strlcpy(reinterpret_cast<char*>(direct_cfg.sta.ssid),
+                ssid_list[0].ssid.c_str(), sizeof(direct_cfg.sta.ssid));
+        strlcpy(reinterpret_cast<char*>(direct_cfg.sta.password),
+                ssid_list[0].password.c_str(), sizeof(direct_cfg.sta.password));
+        direct_cfg.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+        esp_err_t direct_err = esp_wifi_set_config(WIFI_IF_STA, &direct_cfg);
+        if (direct_err == ESP_OK) {
+            direct_err = esp_wifi_connect();
+        }
+        ESP_LOGI(TAG, "Direct connect to saved SSID %s: %s",
+                 ssid_list[0].ssid.c_str(), esp_err_to_name(direct_err));
+    }
 
     // Try to connect to WiFi, if failed, launch the WiFi configuration AP
     if (!wifi_station.WaitForConnected(60 * 1000)) {
