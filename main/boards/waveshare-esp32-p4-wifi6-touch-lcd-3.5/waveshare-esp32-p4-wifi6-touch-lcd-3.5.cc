@@ -17,6 +17,10 @@
 #include "wifi_board.h"
 #include "audio/codecs/es8311_audio_codec.h"
 #include "display/lv_adapter_display.h"
+#include "SdCardManager.hpp"
+#include "usb_virtual_disk.h"
+#include "SdCardManager.hpp"
+#include "usb_virtual_disk.h"
 
 #include "esp_lcd_st7796.h"
 #include "esp_lcd_touch_ft5x06.h"
@@ -225,8 +229,22 @@ private:
             ESP_LOGI(TAG, "BOOT button clicked (diagnostic only; power-cycle to restart)");
         });
         boot_button_.OnLongPress([]() {
-            ESP_LOGI(TAG, "BOOT button long-press (diagnostic only; power-cycle to restart)");
+            ESP_LOGI(TAG, "BOOT button long-press (diagnostic only)");
         });
+    }
+
+    // ----- SD 卡 + 虚拟 U 盘（第26轮·坑18 补齐）-----
+    // 板级首刷时刻意裁剪（聚焦触摸/联网核心链路），现按需补齐：
+    //   引脚 SDMMC_CLK/CMD/D0-D3 = GPIO43/44/39/40/41/42（config.h，微雪官方
+    //   05_sdmmc 同款）；LDO 通道 4 供 SD VDD（官方 Kconfig default 4 if P4）。
+    //   SdCardManager 与 esp-hosted 共享 SDMMC 控制器（slot0 SD / slot1 C6），
+    //   挂载失败不致命（卡没插/没格式化仅 UI 提示）。
+    //   虚拟 U 盘默认保持 USB Serial/JTAG，在文件 App 点击启用时切 MSC。
+    void InitializeSdCard() {
+        if (!SdCardManager::GetInstance().Mount()) {
+            ESP_LOGW(TAG, "SD card not mounted at boot (card may be absent)");
+        }
+        UsbVirtualDisk::GetInstance().Init();
     }
 
 public:
@@ -236,6 +254,7 @@ public:
         InitializeTouch();
         InitializeDisplay();
         InitializeButtons();
+        InitializeSdCard();
         GetBacklight()->RestoreBrightness();
         ESP_LOGI(TAG, "Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5 ready (%dx%d)",
                  DISPLAY_WIDTH, DISPLAY_HEIGHT);
