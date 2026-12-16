@@ -69,7 +69,8 @@ void Runtime::Initialize() {
     Navigation::Get().Register(ScreenId::Home, CreateHomeView);
     Navigation::Get().Register(ScreenId::Codex, CodexView::Create);
     Navigation::Get().Register(ScreenId::Camera, CreateCameraView);
-    Navigation::Get().Register(ScreenId::Phone, PhoneView::Create);
+    // 第26轮：无 SIM 硬件，电话页不再注册（桌面入口已从 home_renderer 移除）
+    // Navigation::Get().Register(ScreenId::Phone, PhoneView::Create);
     Navigation::Get().Register(ScreenId::Files, FilesView::Create);
     Navigation::Get().Register(ScreenId::Settings, SettingsView::Create);
     Navigation::Get().Register(ScreenId::ExternalAppHost,
