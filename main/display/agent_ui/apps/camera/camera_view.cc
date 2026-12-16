@@ -27,8 +27,10 @@ constexpr int kCameraAreaH = agent_ui::metrics::kBottomActionContentHeight;
 constexpr int kButtonStripY = kCameraAreaH;
 constexpr int kStyleOverlayH = 44;
 constexpr int kStyleOverlayY = kButtonStripY - kStyleOverlayH;
-constexpr int kStyleStep = 64;
-constexpr int kStyleItemW = 64;
+// 第26轮：5 项环绕布局 step=64 时最右 detent 落在 x=319..321 出屏被裁；
+// 60 步进留 10px 余量，全部收进 320 宽。
+constexpr int kStyleStep = 60;
+constexpr int kStyleItemW = 60;
 constexpr int kStyleCenterX = kCameraAreaW / 2;
 constexpr int kStyleDragThreshold = 10;
 constexpr int kStyleMotionPeriodMs = 16;
@@ -204,10 +206,11 @@ void View::BuildInto(lv_obj_t* parent, IntentSink intent_sink) {
 
     viewfinder_ = lv_obj_create(camera_panel_);
     StripObjectChrome(viewfinder_);
-    constexpr int kFinderW = 600;
-    constexpr int kFinderH = 390;
-    constexpr int kCornerLength = 54;
-    constexpr int kLineThickness = 4;
+// 第26轮（坑18收尾）：取景框 600x390 是 720 方屏设计，四角全出屏；按 320 宽适配。
+constexpr int kFinderW = 296;
+constexpr int kFinderH = 260;
+constexpr int kCornerLength = 40;
+constexpr int kLineThickness = 3;
     lv_obj_set_size(viewfinder_, kFinderW, kFinderH);
     lv_obj_align(viewfinder_, LV_ALIGN_CENTER, 0, -4);
     lv_obj_set_style_bg_opa(viewfinder_, LV_OPA_TRANSP, LV_PART_MAIN);
@@ -796,8 +799,19 @@ void View::Render(const ViewState& state) {
         if (status_text != nullptr) {
             lv_label_set_text(status_, status_text);
             Show(status_);
+            // 第26轮：错误/状态文字与取景框中央十字标都居中，重叠成"文字穿
+            // 十字"；显示状态文字时隐藏取景框，恢复预览时再显示。
+            if (viewfinder_ != nullptr &&
+                state.status_code == StatusCode::CameraStartupFailed) {
+                Hide(viewfinder_);
+            }
         } else {
             Hide(status_);
+            // 状态文字清除后恢复取景框（启动失败恢复时十字标回来）
+            if (viewfinder_ != nullptr && state.mode == ViewMode::Camera &&
+                state.status_code == StatusCode::None) {
+                Show(viewfinder_);
+            }
         }
     }
     if (state.mode == ViewMode::Review && previous_mode != ViewMode::Review &&
