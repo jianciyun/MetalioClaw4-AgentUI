@@ -55,12 +55,19 @@ constexpr int kCameraAreaW = 720;
 constexpr int kCameraAreaH = 526;
 constexpr int kPreviewFrameW = 720;
 constexpr int kPreviewFrameH = 526;
-constexpr int kPreviewSensorW = 720;
-constexpr int kPreviewSensorH = 720;
+// 第26轮（坑18·OV5647）：metalio 原板 OV2710 的传感器模式集（720x720@25）
+// 在微雪板 OV5647 上不存在；切换至 OV5647 官方量产模式（12_esp32-p4-eye）。
+// 预览 1280x960 binning@45；拍照保持 1920x1080 但 fps 设 30（OV5647 1080p 模式）。
+// 取景裁切（selection/PPA block_offset）均按 sensor_format 实际宽高动态计算，
+// 换分辨率无需改裁切逻辑。
+constexpr int kPreviewSensorW = 1280;
+constexpr int kPreviewSensorH = 960;
 constexpr int kPreviewCropOffsetY =
     (kPreviewSensorH - kPreviewFrameH) / 2;
 constexpr int kStillSensorW = 1920;
 constexpr int kStillSensorH = 1080;
+constexpr int kPreviewSensorFps = 45;
+constexpr int kStillSensorFps = 30;
 constexpr int kReviewBufferNum = 2;
 constexpr int kReviewImageW = 600;
 constexpr int kReviewImageH = 394;
@@ -478,7 +485,7 @@ struct CaptureBackend::Impl : std::enable_shared_from_this<CaptureBackend::Impl>
         requested.xclk = kCamXclkFreq;
         requested.width = preview ? kPreviewSensorW : kStillSensorW;
         requested.height = preview ? kPreviewSensorH : kStillSensorH;
-        requested.fps = 25;
+        requested.fps = preview ? kPreviewSensorFps : kStillSensorFps;
         if (ioctl(fd, VIDIOC_S_SENSOR_FMT, &requested) != 0) {
             ESP_LOGE(kTag, "set %s sensor mode %ux%u failed",
                      preview ? "preview" : "still", requested.width,
