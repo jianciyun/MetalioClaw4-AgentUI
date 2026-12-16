@@ -65,11 +65,45 @@ public:
 
         sdmmc_slot_config_t slot_config = MakeSlotConfig();
 
+        // ===== 第28轮（坑18深挖）：mount 前手动探测卡，分清失败层 =====
+        // vfs_fat_sdmmc_mount 失败只有一句 ESP_FAIL，看不出卡是"物理无响应
+        // （CMD0 超时）"还是"卡通了但 FATFS 不认（exFAT/分区异常）"。这里
+        // 先走一遍 sdmmc_card_init（IDF 内部自动 1-bit + 400kHz 起步探测）：
+        // 成功则打印 CID/容量（物理层 OK，问题在文件系统格式）；失败则物理
+        // 层不通（查供电/时序/引脚）。
+        {
+            ESP_LOGI(kTag, "Probing SD card (slot0) ...");
+            esp_err_t slot_ret = sdmmc_host_init_slot(host.slot, &slot_config);
+            ESP_LOGI(kTag, "Probe: sdmmc_host_init_slot -> %s",
+                     esp_err_to_name(slot_ret));
+            if (slot_ret == ESP_OK) {
+                sdmmc_card_t probe_card = {};
+                probe_card.host = host;
+                esp_err_t card_ret = sdmmc_card_init(&host, &probe_card);
+                ESP_LOGI(kTag, "Probe: sdmmc_card_init -> %s",
+                         esp_err_to_name(card_ret));
+                if (card_ret == ESP_OK) {
+                    ESP_LOGI(kTag,
+                             "Probe: card ALIVE! CID name=%.5s mid=0x%02x "
+                             "capacity=%luMB",
+                             probe_card.cid.name, probe_card.cid.mfg_id,
+                             (unsigned long)(probe_card.csd.capacity *
+                                             probe_card.csd.sector_size /
+                                             (1024u * 1024u)));
+                } else {
+                    ESP_LOGW(kTag,
+                             "Probe: card DEAD at physical layer -- check "
+                             "power/pins/timing");
+                }
+            }
+        }
+        // ===== 第28轮探针结束 =====
+
         ESP_LOGI(kTag, "Mounting SD card filesystem at %s ...", kMountPoint);
         esp_err_t ret =
             esp_vfs_fat_sdmmc_mount(kMountPoint, &host, &slot_config, &mount_config, &card_);
         if (ret != ESP_OK) {
-            ESP_LOGE(kTag, "Failed to mount SD card: %s", esp_err_to_name(ret));
+            ESP_LOGE(kTag, "Failed to mount SD card: %s (0x%x)", esp_err_to_name(ret), ret);
             card_ = nullptr;
             return false;
         }
