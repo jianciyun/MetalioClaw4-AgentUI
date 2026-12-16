@@ -20,10 +20,10 @@ struct AppRoute {
     ScreenId screen;
 };
 
-constexpr std::array<AppRoute, 5> kAppRoutes = {{
+constexpr std::array<AppRoute, 4> kAppRoutes = {{
     {"codex", "代码助手", ScreenId::Codex},
     {"camera", "相机", ScreenId::Camera},
-    {"phone", "电话", ScreenId::Phone},
+    // 第26轮：无 SIM 硬件，phone 路由移除（对应页面未注册）
     {"files", "文件", ScreenId::Files},
     {"settings", "设置", ScreenId::Settings},
 }};
