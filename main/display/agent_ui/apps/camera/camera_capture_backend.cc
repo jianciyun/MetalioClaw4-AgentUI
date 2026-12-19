@@ -145,6 +145,13 @@ bool PpaRotateCropRgb565ToRgb888(const uint8_t* src, const CameraDev& cam,
     config.in.block_offset_x = (cam.width - kPreviewFrameW) / 2;
     config.in.block_offset_y = kPreviewCropOffsetY;
     config.in.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
+    // 坑22（第32轮）·预览花屏：esp_video ISP 写入 PSRAM 的 RGB565 是高字节在前
+    // （大端）存放，官方 09 例 PPA 后手动 copy_swap_u16_endian 送 SPI 屏实锤。
+    // 官方例走 RGB565→RGB565 对称搬运所以末尾统一 swap 即可；本路径做
+    // RGB565→RGB888 重排，PPA 若按小端解读大端字节则每像素通道错乱（满屏
+    // 彩色噪点、轮廓仍可辨）。开启 PPA 原生 in.byte_swap（仅 RGB565/ARGB8888
+    // 输入可用，ppa.h L177）先交换 16bit 字节再转换。
+    config.in.byte_swap = true;
     config.out.buffer = dst;
     config.out.buffer_size = static_cast<uint32_t>(PpaAlignedSize(
         MALLOC_CAP_SPIRAM,
@@ -183,6 +190,9 @@ bool PpaCaptureRgb565(const uint8_t* src, const CameraDev& cam,
     config.in.block_offset_x = 0;
     config.in.block_offset_y = 0;
     config.in.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
+    // 坑22（第32轮）：同预览路径，ISP 输出 RGB565 大端存放，拍照 buffer 后续
+    // 被 Rgb565Pixels 按 (value>>11)=R 小端语义读写并编码保存，必须先交换。
+    config.in.byte_swap = true;
     config.out.buffer = dst;
     config.out.buffer_size = static_cast<uint32_t>(dst_size);
     config.out.pic_w = kPreviewSensorW;
