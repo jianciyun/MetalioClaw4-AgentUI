@@ -520,28 +520,32 @@ struct CaptureBackend::Impl : std::enable_shared_from_this<CaptureBackend::Impl>
     }
 
     esp_err_t ConfigureSensorOrientation(int fd, bool preview) {
-        // OV2710's runtime HFLIP+VFLIP controls produce a black/noisy RAW
-        // stream on this MIPI mode. Keep the sensor orientation at its
-        // validated default while isolating the no-PPA preview path.
-        const int enabled = 0;
+        // 坑22 第38轮：第37轮去掉 PPA 180° 旋转后实测"上下正常、左右倒置"——
+        // 垂直已正，水平镜像必须由 sensor 侧提供（esp_video 把 V4L2_CID_HFLIP
+        // 路由到 ESP_CAM_SENSOR_HMIRROR，OV5647 驱动写 0x3821 bit1；esp32-p4
+        // 官方 capture_stream 例程同款用法）。OV2710 曾在 runtime flip 黑屏
+        // （另一颗 sensor 的坑），本调用位于 sensor 格式配置后、STREAMON 前，
+        // 若实测黑屏/噪点恶化立即回退 hflip=0。
+        const int hflip = 1;
+        const int vflip = 0;
         v4l2_ext_control control[2] = {};
         control[0].id = V4L2_CID_HFLIP;
-        control[0].value = enabled;
+        control[0].value = hflip;
         control[1].id = V4L2_CID_VFLIP;
-        control[1].value = enabled;
+        control[1].value = vflip;
         v4l2_ext_controls controls = {};
         controls.ctrl_class = V4L2_CTRL_CLASS_USER;
         controls.count = 2;
         controls.controls = control;
         if (ioctl(fd, VIDIOC_S_EXT_CTRLS, &controls) != 0) {
             ESP_LOGE(kTag,
-                     "set sensor orientation hmirror=%d vflip=%d failed "
+                     "set sensor orientation hflip=%d vflip=%d failed "
                      "at control=%u",
-                     enabled, enabled, controls.error_idx);
+                     hflip, vflip, controls.error_idx);
             return ESP_FAIL;
         }
-        ESP_LOGI(kTag, "%s sensor orientation: hmirror=%d vflip=%d",
-                 preview ? "preview" : "still", enabled, enabled);
+        ESP_LOGI(kTag, "%s sensor orientation: hflip=%d vflip=%d",
+                 preview ? "preview" : "still", hflip, vflip);
         return ESP_OK;
     }
 
