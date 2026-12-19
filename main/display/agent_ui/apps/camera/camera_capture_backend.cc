@@ -120,8 +120,8 @@ struct CameraDev {
 
 using effects::PackRgb565;
 
-bool PpaRotateCropRgb565ToRgb888(const uint8_t* src, const CameraDev& cam,
-                                 uint8_t* dst, void*& handle) {
+bool PpaRotateCropRgb565(const uint8_t* src, const CameraDev& cam,
+                          uint8_t* dst, void*& handle) {
 #if CONFIG_SOC_PPA_SUPPORTED
     auto client = reinterpret_cast<ppa_client_handle_t>(handle);
     if (client == nullptr) {
@@ -136,6 +136,11 @@ bool PpaRotateCropRgb565ToRgb888(const uint8_t* src, const CameraDev& cam,
         handle = reinterpret_cast<void*>(client);
     }
 
+    // 坑22（第37轮）·预览噪点终改：PPA 直出 RGB565（去 RGB888 转换，去
+    // byte_swap），LVGL 描述符同步改 RGB565——原 RGB888 链路探针证实 PPA
+    // 输出数据正常（F8FCF8×7）但屏上仍噪点，嫌疑全部集中于 RGB888 后处理
+    // 链路，直接砍掉走 LVGL 最原生的 RGB565 memset 级 blit。旋转 180→0
+    // （主人 36 轮实测画面倒置；180 是小智 MIPI 板 sensor 装反的残留）。
     ppa_srm_oper_config_t config = {};
     config.in.buffer = const_cast<uint8_t*>(src);
     config.in.pic_w = cam.width;
@@ -145,23 +150,16 @@ bool PpaRotateCropRgb565ToRgb888(const uint8_t* src, const CameraDev& cam,
     config.in.block_offset_x = (cam.width - kPreviewFrameW) / 2;
     config.in.block_offset_y = kPreviewCropOffsetY;
     config.in.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
-    // 坑22（第32轮）·预览花屏：esp_video ISP 写入 PSRAM 的 RGB565 是高字节在前
-    // （大端）存放，官方 09 例 PPA 后手动 copy_swap_u16_endian 送 SPI 屏实锤。
-    // 官方例走 RGB565→RGB565 对称搬运所以末尾统一 swap 即可；本路径做
-    // RGB565→RGB888 重排，PPA 若按小端解读大端字节则每像素通道错乱（满屏
-    // 彩色噪点、轮廓仍可辨）。开启 PPA 原生 byte_swap（ppa_srm_oper_config_t
-    // 顶层字段，仅 RGB565/ARGB8888 输入可用）先交换 16bit 字节再转换。
-    config.byte_swap = true;
     config.out.buffer = dst;
     config.out.buffer_size = static_cast<uint32_t>(PpaAlignedSize(
         MALLOC_CAP_SPIRAM,
-        static_cast<size_t>(kPreviewFrameW) * kPreviewFrameH * 3));
+        static_cast<size_t>(kPreviewFrameW) * kPreviewFrameH * 2));
     config.out.pic_w = kPreviewFrameW;
     config.out.pic_h = kPreviewFrameH;
     config.out.block_offset_x = 0;
     config.out.block_offset_y = 0;
-    config.out.srm_cm = PPA_SRM_COLOR_MODE_RGB888;
-    config.rotation_angle = PPA_SRM_ROTATION_ANGLE_180;
+    config.out.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
+    config.rotation_angle = PPA_SRM_ROTATION_ANGLE_0;
     config.scale_x = 1.0f;
     config.scale_y = 1.0f;
     config.mode = PPA_TRANS_MODE_BLOCKING;
@@ -190,9 +188,8 @@ bool PpaCaptureRgb565(const uint8_t* src, const CameraDev& cam,
     config.in.block_offset_x = 0;
     config.in.block_offset_y = 0;
     config.in.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
-    // 坑22（第32轮）：同预览路径，ISP 输出 RGB565 大端存放，拍照 buffer 后续
-    // 被 Rgb565Pixels 按 (value>>11)=R 小端语义读写并编码保存，必须先交换。
-    config.byte_swap = true;
+    // 坑22（第37轮）：与预览路径同改——去 byte_swap（源即 LVGL 小端语义，
+    // 再交换反而错），去 180° 旋转（sensor 输出本正，36 轮主人实测倒置）。
     config.out.buffer = dst;
     config.out.buffer_size = static_cast<uint32_t>(dst_size);
     config.out.pic_w = kPreviewSensorW;
@@ -200,7 +197,7 @@ bool PpaCaptureRgb565(const uint8_t* src, const CameraDev& cam,
     config.out.block_offset_x = 0;
     config.out.block_offset_y = 0;
     config.out.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
-    config.rotation_angle = PPA_SRM_ROTATION_ANGLE_180;
+    config.rotation_angle = PPA_SRM_ROTATION_ANGLE_0;
     config.scale_x = 1.0f;
     config.scale_y = 1.0f;
     config.mode = PPA_TRANS_MODE_BLOCKING;
@@ -240,8 +237,11 @@ void FillReviewSurface(uint8_t* destination) {
     }
 }
 
-void ScaleReviewRgb888ToRgb565(const uint8_t* source, uint8_t* destination) {
+void ScaleReviewRgb565ToRgb565(const uint8_t* source, uint8_t* destination) {
+    // 坑22（第37轮）：display_buffers 自本轮起为 RGB565（2B/px），拍照确认页
+    // 改为 16bit 直读缩放，不再经 RGB888 解包。
     auto* dst = reinterpret_cast<uint16_t*>(destination);
+    const auto* src = reinterpret_cast<const uint16_t*>(source);
     const uint32_t x_step = (static_cast<uint32_t>(kCameraAreaW) << 16) /
                             kReviewImageW;
     const uint32_t y_step = (static_cast<uint32_t>(kCameraAreaH) << 16) /
@@ -252,11 +252,8 @@ void ScaleReviewRgb888ToRgb565(const uint8_t* source, uint8_t* destination) {
         uint32_t x_acc = 0;
         for (int x = 0; x < kReviewImageW; ++x) {
             const int source_x = std::min<int>(x_acc >> 16, kCameraAreaW - 1);
-            const uint8_t* pixel =
-                source + (source_y * kPreviewFrameW +
-                          source_x) * 3;
             dst[(y + kReviewFramePad) * kReviewFrameW + x + kReviewFramePad] =
-                PackRgb565(pixel[2], pixel[1], pixel[0]);
+                src[source_y * kPreviewFrameW + source_x];
             x_acc += x_step;
         }
         y_acc += y_step;
@@ -351,7 +348,7 @@ struct CaptureBackend::Impl : std::enable_shared_from_this<CaptureBackend::Impl>
         const size_t buffer_alignment = PpaCacheAlignment(MALLOC_CAP_SPIRAM);
         const size_t display_size = PpaAlignedSize(
             MALLOC_CAP_SPIRAM,
-            static_cast<size_t>(kPreviewFrameW) * kPreviewFrameH * 3);
+            static_cast<size_t>(kPreviewFrameW) * kPreviewFrameH * 2);
         for (int i = 0; i < kPreviewBufferNum; ++i) {
             if (display_buffers[i] == nullptr) {
                 display_buffers[i] = static_cast<uint8_t*>(
@@ -360,7 +357,7 @@ struct CaptureBackend::Impl : std::enable_shared_from_this<CaptureBackend::Impl>
                         MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
                 if (display_buffers[i] == nullptr) {
                     ESP_LOGE(kTag,
-                             "alloc RGB888 display buffer failed (%u bytes)",
+                             "alloc RGB565 display buffer failed (%u bytes)",
                              static_cast<unsigned>(display_size));
                     return false;
                 }
@@ -844,7 +841,7 @@ struct CaptureBackend::Impl : std::enable_shared_from_this<CaptureBackend::Impl>
         // The exact 600x394 inset is composed on the capture worker so the
         // LVGL descriptor receives a stable RGB565 review surface. This
         // one-time conversion is outside the live preview loop.
-        ScaleReviewRgb888ToRgb565(display_buffers[source_index],
+        ScaleReviewRgb565ToRgb565(display_buffers[source_index],
                                   review_buffers[slot]);
         *output_slot = slot;
         return true;
@@ -1202,7 +1199,7 @@ struct CaptureBackend::Impl : std::enable_shared_from_this<CaptureBackend::Impl>
                                 front_index.load(std::memory_order_acquire) ^ 1;
                             const int64_t transform_started_us =
                                 esp_timer_get_time();
-                            const bool transformed = PpaRotateCropRgb565ToRgb888(
+                            const bool transformed = PpaRotateCropRgb565(
                                 camera.buffer[buffer.index], camera,
                                 display_buffers[back], ppa_handle);
                             const uint32_t transform_us = static_cast<uint32_t>(
@@ -1213,14 +1210,15 @@ struct CaptureBackend::Impl : std::enable_shared_from_this<CaptureBackend::Impl>
                                 std::max(transform_window_max_us, transform_us);
                             if (transformed) {
                                 if (pit22_this) {
-                                    const uint8_t* ob = display_buffers[back];
+                                    const uint16_t* ow = reinterpret_cast<
+                                        const uint16_t*>(display_buffers[back]);
                                     char oc[80];
                                     int q = snprintf(
-                                        oc, sizeof(oc), "PPA-OUT-BGR24:");
-                                    for (int i = 0; i < 21; ++i) {
+                                        oc, sizeof(oc), "PPA-OUT-RGB565:");
+                                    for (int i = 0; i < 14; ++i) {
                                         q += snprintf(
-                                            oc + q, sizeof(oc) - q, "%02X",
-                                            ob[i]);
+                                            oc + q, sizeof(oc) - q, "%04X",
+                                            ow[i]);
                                     }
                                     ESP_LOGW(kTag, "PIT22 %s", oc);
                                 }
@@ -1232,8 +1230,9 @@ struct CaptureBackend::Impl : std::enable_shared_from_this<CaptureBackend::Impl>
                                     const int64_t effect_started_us =
                                         esp_timer_get_time();
                                     effects::EffectStageTiming stage_timing;
-                                    effects::Rgb888Pixels effect_pixels{
-                                        display_buffers[back]};
+                                    effects::Rgb565Pixels effect_pixels{
+                                        reinterpret_cast<uint16_t*>(
+                                            display_buffers[back])};
                                     const effects::EffectContext
                                         effect_context{
                                             kPreviewFrameW,
