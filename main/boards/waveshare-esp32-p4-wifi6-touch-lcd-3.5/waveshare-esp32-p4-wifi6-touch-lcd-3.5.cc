@@ -103,18 +103,16 @@ private:
         esp_lcd_panel_io_spi_config_t io_config = {};
         io_config.dc_gpio_num = LCD_SPI_DC_PIN;
         io_config.cs_gpio_num = LCD_SPI_CS_PIN;
-        io_config.pclk_hz = (40 * 1000 * 1000);
+        io_config.pclk_hz = (60 * 1000 * 1000);
         io_config.lcd_cmd_bits = 8;
         io_config.lcd_param_bits = 8;
         io_config.spi_mode = 3;
         io_config.trans_queue_depth = 10;
-        // 坑23（第35轮）·开机黑屏带宽竞态：psram_dma_direct 下 SPI 直读 PSRAM，
-        // 开机首帧 12 段连刷 + 代码 XIP 同样走 PSRAM，EDMA 供数延迟尖峰 →
-        // "DMA TX underflow" → 总线死屏幕黑。33 轮(80MHz)必崩、34 轮(60MHz)
-        // 系统稳但屏仍黑（60MHz 容差仅 1.33 倍不够）。40MHz 容差翻倍且远低于
-        // PSRAM 有效带宽；全屏帧 ~60ms(约16fps)满足 UI/相机预览。31/32 轮
-        // （80MHz+同款直读）纯属临界侥幸通过——不同固件体积即改变 PSRAM 布局。
-        io_config.flags.psram_dma_direct = 1;
+        // 坑23（第36轮）·三攻定案：33(80MHz)/34(60MHz)/35(40MHz) 三轮实测
+        // psram_dma_direct 在开机首帧必触发 "DMA TX underflow"，与时钟无关
+        // （非带宽问题，怀疑 esp_lvgl_adapter PSRAM 画布与 EDMA 直读的 cache
+        // 一致性缺陷）。放弃直读回归内部池路径（32 轮实测可用），坑21 改由
+        // 下方画布 10 行小段化绕开（每段 6.4KB ≪ 相机启动后内部池 largest 59KB）。
         ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)SPI2_HOST,
                                                   &io_config, &io));
 
@@ -215,14 +213,16 @@ private:
     // SPI 屏没有该 buffer，flush 路径会在 spinlock 上死锁（INT WDT 超时实锤）。
     // 画布高度取整屏高（PSRAM，官方 SPI_WITH_PSRAM 宏同款姿势），PPA 先关求稳。
     void InitializeDisplay() {
-        // 画布 40 行（320x40x2=25.6KB/段）：SPI 路径每次 flush 需内部 DMA 转发缓冲，
-        // 全屏高 480 行=307KB 单笔会把 MALLOC_CAP_DMA 池打爆（priv TX buffer NO_MEM 实锤）。
-        // 40 行=25.6KB 幂等安全，全屏 12 段渲染 ~25fps 够 UI 用。
+        // 坑21+23（第36轮）终案：SPI 路径每段 flush 从内部 DMA 池借转发缓冲。
+        // 40 行段=25.6KB 在相机启动后借不到（坑21）→ 开 psram_dma_direct 又
+        // 开机必 underflow（坑23 均与时钟无关）→ 现改 10 行段=6.4KB/段：
+        // 相机启动后内部池余量 59KB（第31轮实测 free=59879/largest=59392），
+        // 6.4KB 段稳定可借，48 段全屏刷新约 12-15fps 够 UI/相机预览。
         display_ = new LVAdapterDisplay(panel_handle_, panel_io_handle_, touch_handle_,
                                         DISPLAY_WIDTH, DISPLAY_HEIGHT,
                                         ESP_LV_ADAPTER_PANEL_IF_OTHER,
                                         ESP_LV_ADAPTER_TEAR_AVOID_MODE_NONE,
-                                        40,
+                                        10,
                                         false);
     }
 
