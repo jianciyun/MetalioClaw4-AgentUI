@@ -14,53 +14,64 @@ constexpr lv_style_selector_t Selector(lv_part_t part, lv_state_t state) {
     return static_cast<lv_style_selector_t>(part | state);
 }
 
-// ---- 第29轮：多页大按键布局（320 宽适配）----
-// 普通键不加宽度前缀（宽 1）；加 "\x02"、"\x03" 前缀 = 2/3 倍宽
-// （lv_btnmatrix 的 map 宽度控制字节，渲染时自动剥除）。
-// 控制键统一 ASCII（OK/DEL/SPC/页切换），避免自定义字体的中文覆盖问题。
-
-constexpr const char* kMapLower[] = {
-    "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "\n",
-    "a", "s", "d", "f", "g", "h", "j", "k", "l", "\n",
-    "z", "x", "c", "v", "b", "n", "m", "\n",
-    "123", "ABC", "#+=", "\x02" "SPC", "DEL", "\x02" "OK", "",
+// ---- 第30轮：T9 九宫格（multitap 连按循环）----
+// 布局：4x3 大键（约 97px/键）+ 控制行。键文本如 "2abc"：按键先出
+// 第一个字符（数字），再按同键依次循环后续字符，900ms 无操作锁定。
+constexpr const char* kMapT9[] = {
+    "1,.?!", "2abc", "3def", "\n",
+    "4ghi", "5jkl", "6mno", "\n",
+    "7pqrs", "8tuv", "9wxyz", "\n",
+    ",;'", "0 -", "#+=", "\n",
+    "Aa", "\x02" "SPC", "DEL", "\x02" "OK", "",
     nullptr,
 };
 
-constexpr const char* kMapUpper[] = {
-    "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "\n",
-    "A", "S", "D", "F", "G", "H", "J", "K", "L", "\n",
-    "Z", "X", "C", "V", "B", "N", "M", "\n",
-    "123", "abc", "#+=", "\x02" "SPC", "DEL", "\x02" "OK", "",
-    nullptr,
-};
-
-// 数字九宫格：3 大键/行（约 100px 宽），经典手机布局
-constexpr const char* kMapNumber[] = {
-    "\x02" "1", "\x02" "2", "\x02" "3", "\n",
-    "\x02" "4", "\x02" "5", "\x02" "6", "\n",
-    "\x02" "7", "\x02" "8", "\x02" "9", "\n",
-    "#+=", "\x02" "0", "DEL", "\n",
-    "abc", "-", ".", "SPC", "OK", "",
-    nullptr,
-};
-
+// 符号页（密集小键，输 @ . _ - 等用）
 constexpr const char* kMapSymbol[] = {
     "1", "2", "3", "4", "5", "6", "7", "8", "\n",
     "9", "0", ".", ",", "?", "!", "'", "\"", "\n",
     "-", "_", "@", "#", "$", "%", "&", "*", "\n",
-    "+", "(", ")", ":", ";", "=", "/", "<", "\n",
-    "abc", "123", "\x02" "SPC", "DEL", "\x02" "OK", "",
+    "+", "(", ")", ":", "/", "\\", "=", "<", ">", "\n",
+    "abc", "\x02" "SPC", "DEL", "\x02" "OK", "",
     nullptr,
 };
 
-// 剥除 btnm map 宽度控制前缀（\x01..\x0f 一字节）
+// multitap 字符表（键文本 -> 循环序列；与 kMapT9 一一对应）
+struct MultitapKey {
+    const char* label;
+    const char* chars;
+};
+
+constexpr MultitapKey kMultitapKeys[] = {
+    {"1,.?!", "1,.?!"},
+    {"2abc", "2abc"},
+    {"3def", "3def"},
+    {"4ghi", "4ghi"},
+    {"5jkl", "5jkl"},
+    {"6mno", "6mno"},
+    {"7pqrs", "7pqrs"},
+    {"8tuv", "8tuv"},
+    {"9wxyz", "9wxyz"},
+    {",;'", ",;'"},
+    {"0 -", "0 "},
+};
+
+constexpr uint32_t kMultitapLockMs = 900;
+
 const char* StripWidthPrefix(const char* text) {
     if (text == nullptr) return nullptr;
     if ((unsigned char)text[0] >= 0x01 && (unsigned char)text[0] <= 0x0f) {
         return text + 1;
     }
     return text;
+}
+
+const MultitapKey* FindMultitapKey(const char* txt) {
+    if (txt == nullptr) return nullptr;
+    for (const auto& k : kMultitapKeys) {
+        if (strcmp(k.label, txt) == 0) return &k;
+    }
+    return nullptr;
 }
 
 }  // namespace
@@ -93,9 +104,14 @@ void Keyboard::Initialize() {
     lv_obj_set_style_radius(btnm_, 6, LV_PART_ITEMS);
     lv_obj_set_style_translate_y(
         btnm_, 2, Selector(LV_PART_ITEMS, LV_STATE_PRESSED));
-    lv_buttonmatrix_set_map(btnm_, kMapLower);
+    lv_buttonmatrix_set_map(btnm_, kMapT9);
     lv_buttonmatrix_set_one_checked(btnm_, false);
     lv_obj_add_event_cb(btnm_, ButtonCallback, LV_EVENT_VALUE_CHANGED, this);
+
+    // multitap 锁定定时器：常驻 + 暂停（按 multitap 键时 reset+resume）
+    multitap_timer_ = lv_timer_create(MultitapLockCallback, kMultitapLockMs, this);
+    lv_timer_pause(multitap_timer_);
+
     lv_obj_add_event_cb(root_, RootDeletedCallback, LV_EVENT_DELETE, this);
     lv_obj_add_flag(root_, LV_OBJ_FLAG_HIDDEN);
     ApplyTheme();
@@ -112,12 +128,11 @@ void Keyboard::Show(lv_obj_t* textarea, const char*,
     Initialize();
     if (textarea == nullptr) return;
     ApplyTheme();
-    // 输入框焦点时保持当前页（不重置为小写页，减少切页操作）
-    if (mode == LV_KEYBOARD_MODE_NUMBER) {
-        SwitchPage(Page::Number);
-    } else if (page_ != Page::Upper && page_ != Page::Lower) {
-        SwitchPage(Page::Lower);
+    // 第30轮：默认固定 T9 九宫格（数字模式同样走 T9——首字符就是数字）
+    if (page_ != Page::T9) {
+        SwitchPage(Page::T9);
     }
+    (void)mode;
     textarea_ = textarea;
     lv_obj_remove_flag(root_, LV_OBJ_FLAG_HIDDEN);
     lv_obj_move_foreground(root_);
@@ -125,6 +140,7 @@ void Keyboard::Show(lv_obj_t* textarea, const char*,
 
 void Keyboard::Hide() {
     if (root_ == nullptr) return;
+    LockMultitap();
     textarea_ = nullptr;
     lv_obj_add_flag(root_, LV_OBJ_FLAG_HIDDEN);
 }
@@ -143,15 +159,10 @@ void Keyboard::FocusCallback(lv_event_t* event) {
 void Keyboard::SwitchPage(Page page) {
     page_ = page;
     if (btnm_ == nullptr) return;
+    LockMultitap();
     switch (page) {
-        case Page::Lower:
-            lv_buttonmatrix_set_map(btnm_, kMapLower);
-            break;
-        case Page::Upper:
-            lv_buttonmatrix_set_map(btnm_, kMapUpper);
-            break;
-        case Page::Number:
-            lv_buttonmatrix_set_map(btnm_, kMapNumber);
+        case Page::T9:
+            lv_buttonmatrix_set_map(btnm_, kMapT9);
             break;
         case Page::Symbol:
             lv_buttonmatrix_set_map(btnm_, kMapSymbol);
@@ -159,16 +170,57 @@ void Keyboard::SwitchPage(Page page) {
     }
 }
 
+void Keyboard::LockMultitap() {
+    if (multitap_timer_ != nullptr) {
+        lv_timer_pause(multitap_timer_);
+    }
+    multitap_btn_ = -1;
+    multitap_cycle_ = 0;
+}
+
+void Keyboard::MultitapLockCallback(lv_timer_t* timer) {
+    auto* self = static_cast<Keyboard*>(lv_timer_get_user_data(timer));
+    if (self == nullptr) return;
+    self->multitap_btn_ = -1;
+    self->multitap_cycle_ = 0;
+    lv_timer_pause(timer);
+}
+
 void Keyboard::ButtonCallback(lv_event_t* event) {
     auto* self = static_cast<Keyboard*>(lv_event_get_user_data(event));
     if (self == nullptr || self->btnm_ == nullptr) return;
     PlayHaptic(HapticStrength::Light);
 
-    const char* raw = lv_buttonmatrix_get_button_text(
-        self->btnm_, lv_buttonmatrix_get_selected_button(self->btnm_));
+    const int btn = lv_buttonmatrix_get_selected_button(self->btnm_);
+    const char* raw = lv_buttonmatrix_get_button_text(self->btnm_, btn);
     const char* txt = StripWidthPrefix(raw);
     if (txt == nullptr || self->textarea_ == nullptr) return;
 
+    // T9 multitap 键：连按同键循环
+    if (const MultitapKey* mk = FindMultitapKey(txt)) {
+        if (self->multitap_btn_ == btn) {
+            // 同键再按：删除上一字符，循环下一个
+            self->multitap_cycle_ =
+                (self->multitap_cycle_ + 1) % strlen(mk->chars);
+            lv_textarea_delete_char(self->textarea_);
+        } else {
+            self->multitap_cycle_ = 0;
+        }
+        self->multitap_btn_ = btn;
+        char buf[2] = {mk->chars[self->multitap_cycle_], 0};
+        if (self->upper_ && buf[0] >= 'a' && buf[0] <= 'z') {
+            buf[0] = static_cast<char>(buf[0] - 'a' + 'A');
+        }
+        lv_textarea_add_text(self->textarea_, buf);
+        if (self->multitap_timer_ != nullptr) {
+            lv_timer_reset(self->multitap_timer_);
+            lv_timer_resume(self->multitap_timer_);
+        }
+        return;
+    }
+
+    // 控制键/符号页小键：先锁定循环状态
+    self->LockMultitap();
     if (strcmp(txt, "OK") == 0) {
         lv_obj_t* textarea = self->textarea_;
         self->Hide();
@@ -180,30 +232,23 @@ void Keyboard::ButtonCallback(lv_event_t* event) {
         return;
     }
     if (strcmp(txt, "SPC") == 0) {
-        lv_textarea_add_char(self->textarea_, ' ');
+        lv_textarea_add_text(self->textarea_, " ");
         return;
     }
-    if (strcmp(txt, "123") == 0) {
-        self->SwitchPage(Page::Number);
-        return;
-    }
-    if (strcmp(txt, "abc") == 0) {
-        self->SwitchPage(Page::Lower);
-        return;
-    }
-    if (strcmp(txt, "ABC") == 0) {
-        // 再按一次回小写（大小写循环切换）
-        if (self->page_ == Page::Upper) {
-            self->SwitchPage(Page::Lower);
-        } else {
-            self->SwitchPage(Page::Upper);
-        }
+    if (strcmp(txt, "Aa") == 0) {
+        // 大小写切换（锁定整个键盘状态，比 per 字符简单可用）
+        self->upper_ = !self->upper_;
         return;
     }
     if (strcmp(txt, "#+=") == 0) {
         self->SwitchPage(Page::Symbol);
         return;
     }
+    if (strcmp(txt, "abc") == 0) {
+        self->SwitchPage(Page::T9);
+        return;
+    }
+    // 符号页小键直接输入
     lv_textarea_add_text(self->textarea_, txt);
 }
 
@@ -232,6 +277,10 @@ void Keyboard::RootDeletedCallback(lv_event_t* event) {
     self->root_ = nullptr;
     self->btnm_ = nullptr;
     self->textarea_ = nullptr;
+    if (self->multitap_timer_ != nullptr) {
+        lv_timer_delete(self->multitap_timer_);
+        self->multitap_timer_ = nullptr;
+    }
 }
 
 }  // namespace agent_ui
