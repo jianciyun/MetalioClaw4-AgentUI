@@ -117,19 +117,39 @@ void WifiBoard::StartNetwork() {
     // connect，驱动全信道扫描+定向探测），隐藏网络可达；若直连失败，
     // STA_DISCONNECTED 后 WifiStation 原有重连/扫描兜底照常工作，可见
     // 网络行为不变。
+    //
+    // 第30轮（坑20）：只直连 [0] 的策略在多网络场景翻车——SsidManager::
+    // AddSsid 把新网络 insert 到最前，屏上新加的（可能连不上的）网络会
+    // 抢走 [0] 优先权；且单 SSID 被路由器拒连后 5 次重连全失败即死循环。
+    // 改为遍历全部已保存 SSID 依次直连（每个 10s 窗口，连上即停），
+    // WifiStation 断开重连跟随 wifi_config 自动跟随当前目标。
     if (!ssid_list.empty()) {
-        wifi_config_t direct_cfg = {};
-        strlcpy(reinterpret_cast<char*>(direct_cfg.sta.ssid),
-                ssid_list[0].ssid.c_str(), sizeof(direct_cfg.sta.ssid));
-        strlcpy(reinterpret_cast<char*>(direct_cfg.sta.password),
-                ssid_list[0].password.c_str(), sizeof(direct_cfg.sta.password));
-        direct_cfg.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
-        esp_err_t direct_err = esp_wifi_set_config(WIFI_IF_STA, &direct_cfg);
-        if (direct_err == ESP_OK) {
-            direct_err = esp_wifi_connect();
+        for (size_t i = 0; i < ssid_list.size(); ++i) {
+            wifi_config_t direct_cfg = {};
+            strlcpy(reinterpret_cast<char*>(direct_cfg.sta.ssid),
+                    ssid_list[i].ssid.c_str(), sizeof(direct_cfg.sta.ssid));
+            strlcpy(reinterpret_cast<char*>(direct_cfg.sta.password),
+                    ssid_list[i].password.c_str(),
+                    sizeof(direct_cfg.sta.password));
+            direct_cfg.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+            esp_err_t direct_err = esp_wifi_set_config(WIFI_IF_STA, &direct_cfg);
+            if (direct_err == ESP_OK) {
+                direct_err = esp_wifi_connect();
+            }
+            ESP_LOGI(TAG, "Direct connect to saved SSID %s (%u/%u): %s",
+                     ssid_list[i].ssid.c_str(),
+                     static_cast<unsigned>(i + 1),
+                     static_cast<unsigned>(ssid_list.size()),
+                     esp_err_to_name(direct_err));
+            if (wifi_station.WaitForConnected(10 * 1000)) {
+                break;
+            }
+            // 换下一个目标前清掉失败尝试（否则 esp_wifi_connect 可能报
+            // busy/state 错）
+            if (i + 1 < ssid_list.size()) {
+                esp_wifi_disconnect();
+            }
         }
-        ESP_LOGI(TAG, "Direct connect to saved SSID %s: %s",
-                 ssid_list[0].ssid.c_str(), esp_err_to_name(direct_err));
     }
 
     // Try to connect to WiFi, if failed, launch the WiFi configuration AP
