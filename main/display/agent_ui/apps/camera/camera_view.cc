@@ -455,15 +455,17 @@ constexpr int kLineThickness = 3;
     review_strip_ = ui_components::CreateBottomActionBar(content_, kButtonStripY);
     lv_obj_set_flex_align(review_strip_, LV_FLEX_ALIGN_CENTER,
                           LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_column(review_strip_, 54, LV_PART_MAIN);
+    // 坑22（第32轮）·720 残党：两键各 230px+列间距 54 = 514px，超出 320 屏
+    // （主人 9.jpg 实拍：删除/保存文字被左右边缘裁切）。改 136×2+16=288px 居中。
+    lv_obj_set_style_pad_column(review_strip_, 16, LV_PART_MAIN);
     auto review_delete = ui_components::AddBottomActionButton(
         review_strip_, FONT_AWESOME_TRASH, I18n::T("删除"), OnReviewDelete,
         this, true);
     auto review_save = ui_components::AddBottomActionButton(
         review_strip_, FONT_AWESOME_CHECK, I18n::T("保存"), OnReviewSave,
         this);
-    lv_obj_set_width(review_delete.root, 230);
-    lv_obj_set_width(review_save.root, 230);
+    lv_obj_set_width(review_delete.root, 136);
+    lv_obj_set_width(review_save.root, 136);
     lv_obj_set_style_bg_color(review_delete.root,
                               lv_color_hex(Theme::Get().colors().raised),
                               LV_PART_MAIN);
