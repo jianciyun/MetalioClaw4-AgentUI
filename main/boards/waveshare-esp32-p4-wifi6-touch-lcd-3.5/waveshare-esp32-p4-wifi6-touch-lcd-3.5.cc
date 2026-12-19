@@ -103,17 +103,17 @@ private:
         esp_lcd_panel_io_spi_config_t io_config = {};
         io_config.dc_gpio_num = LCD_SPI_DC_PIN;
         io_config.cs_gpio_num = LCD_SPI_CS_PIN;
-        io_config.pclk_hz = (60 * 1000 * 1000);
+        io_config.pclk_hz = (40 * 1000 * 1000);
         io_config.lcd_cmd_bits = 8;
         io_config.lcd_param_bits = 8;
         io_config.spi_mode = 3;
         io_config.trans_queue_depth = 10;
-        // 坑23（第34轮）·开机黑屏 bootloop：第31轮开 psram_dma_direct 后 SPI 直读
-        // PSRAM 画布，80MHz 时钟下开机首帧 12 段连刷时 PSRAM 带宽供不上 →
-        // "DMA TX underflow detected" → spi 事务卡死 recycle failed → 屏幕全黑
-        // （主人 12-19 16:04 实测 4 次开机全部同样崩点，esp_lcd_io_spi.h 注释
-        // "has speed limit" 实锤）。时钟降 80→60MHz 留带宽余量，全屏刷新约
-        // 24fps 够 UI/相机预览用；psram_dma_direct 保留（坑21 内部 RAM 修复）。
+        // 坑23（第35轮）·开机黑屏带宽竞态：psram_dma_direct 下 SPI 直读 PSRAM，
+        // 开机首帧 12 段连刷 + 代码 XIP 同样走 PSRAM，EDMA 供数延迟尖峰 →
+        // "DMA TX underflow" → 总线死屏幕黑。33 轮(80MHz)必崩、34 轮(60MHz)
+        // 系统稳但屏仍黑（60MHz 容差仅 1.33 倍不够）。40MHz 容差翻倍且远低于
+        // PSRAM 有效带宽；全屏帧 ~60ms(约16fps)满足 UI/相机预览。31/32 轮
+        // （80MHz+同款直读）纯属临界侥幸通过——不同固件体积即改变 PSRAM 布局。
         io_config.flags.psram_dma_direct = 1;
         ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)SPI2_HOST,
                                                   &io_config, &io));
