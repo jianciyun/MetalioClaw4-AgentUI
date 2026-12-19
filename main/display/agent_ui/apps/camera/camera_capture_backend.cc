@@ -754,6 +754,18 @@ struct CaptureBackend::Impl : std::enable_shared_from_this<CaptureBackend::Impl>
         ESP_LOGI(kTag, "%s capture started: buffers=%d io=%s",
                  preview ? "preview" : "still", camera.buffer_count,
                  "blocking");
+        // 坑21 诊断：SPI 屏（未开 psram_dma_direct 时）每段 40 行画布需向
+        // 内部 DMA 池借 25.6KB 转发缓冲，打印相机启动后的内部 DMA 池余量，
+        // 用于评估 SPI 转发缓冲是否还能借到（largest < 25600 即必然刷屏失败）。
+        ESP_LOGI(kTag,
+                 "%s DMA-heap after stream-on: internal dma free=%u largest=%u",
+                 preview ? "preview" : "still",
+                 static_cast<unsigned>(
+                     heap_caps_get_free_size(
+                         MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA)),
+                 static_cast<unsigned>(
+                     heap_caps_get_largest_free_block(
+                         MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA)));
         if (preview) {
             front_index.store(0, std::memory_order_release);
             pending_index.store(-1, std::memory_order_release);
