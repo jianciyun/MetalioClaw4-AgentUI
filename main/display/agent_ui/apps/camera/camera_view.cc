@@ -1031,10 +1031,10 @@ void View::RenderPreview(const ViewState& state) {
     pending_buffer_index_ = preview_frame_->buffer_index;
     SetDescriptor(preview_descriptor_, preview_frame_->data,
                   static_cast<std::size_t>(preview_frame_->width) *
-                      preview_frame_->height * 3,
+                      preview_frame_->height * 2,
                   preview_frame_->width, preview_frame_->height,
-                  static_cast<std::size_t>(preview_frame_->width) * 3,
-                  LV_COLOR_FORMAT_RGB888);
+                  static_cast<std::size_t>(preview_frame_->width) * 2,
+                  LV_COLOR_FORMAT_RGB565);
     lv_image_set_src(preview_, &preview_descriptor_);
     lv_obj_invalidate(preview_);
 }
