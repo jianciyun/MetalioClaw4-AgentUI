@@ -1140,7 +1140,7 @@ struct CaptureBackend::Impl : std::enable_shared_from_this<CaptureBackend::Impl>
                                 char r0[100], r1[100], rm[100];
                                 auto fmtrow = [&](char* dst, size_t off) {
                                     int p = snprintf(
-                                        dst, sizeof(dst), "w%05u:",
+                                        dst, sizeof(char[100]), "w%05u:",
                                         static_cast<unsigned>(off));
                                     for (int i = 0;
                                          off + static_cast<size_t>(i) <
@@ -1217,12 +1217,7 @@ struct CaptureBackend::Impl : std::enable_shared_from_this<CaptureBackend::Impl>
                                     char oc[80];
                                     int q = snprintf(
                                         oc, sizeof(oc), "PPA-OUT-BGR24:");
-                                    for (int i = 0; i < 21;
-                                         static_cast<size_t>(i) <
-                                             static_cast<size_t>(
-                                                 kPreviewFrameW) *
-                                                     3 * 8;
-                                         ++i) {
+                                    for (int i = 0; i < 21; ++i) {
                                         q += snprintf(
                                             oc + q, sizeof(oc) - q, "%02X",
                                             ob[i]);
