@@ -1116,6 +1116,88 @@ struct CaptureBackend::Impl : std::enable_shared_from_this<CaptureBackend::Impl>
                         if (!preview_frozen && !preview_pending &&
                             buffer.index <
                                 static_cast<uint32_t>(camera.buffer_count)) {
+                            // 坑22 诊断（第33轮）·一次性源数据解剖：
+                            // byte_swap 已接线硬件（ppa_srm.c L140 实证）但噪点
+                            // 症状完全未变，证明数据在 PPA 读取前已损坏，字节序
+                            // 假设破产。本探针在第 30 帧（AE 大致收敛后）对
+                            // V4L2 源缓冲做解剖：
+                            //  - 平滑 RGB565：d2（16bit 整字周期）最小
+                            //  - RAW10 打包（4 像素 5 字节）：d5 最小
+                            //  - 传输噪声：d1/d2/d5 都大且接近
+                            // 同时抽样首行/次行/中行十六进制供人工比对。
+                            static int pit22_frame = 0;
+                            bool pit22_this = false;
+                            uint8_t* pit22_src = camera.buffer[buffer.index];
+                            if (++pit22_frame == 30 && pit22_src != nullptr) {
+                                pit22_this = true;
+                                const uint8_t* bytes = pit22_src;
+                                const size_t bn =
+                                    camera.buffer_size[buffer.index];
+                                const uint16_t* words =
+                                    reinterpret_cast<const uint16_t*>(bytes);
+                                const size_t wpr = camera.stride / 2;
+                                const size_t wtotal = wpr * camera.height;
+                                char r0[100], r1[100], rm[100];
+                                auto fmtrow = [&](char* dst, size_t off) {
+                                    int p = snprintf(
+                                        dst, sizeof(dst), "w%05u:",
+                                        static_cast<unsigned>(off));
+                                    for (int i = 0;
+                                         off + static_cast<size_t>(i) <
+                                             wtotal &&
+                                         i < 14;
+                                         ++i) {
+                                        p += snprintf(
+                                            dst + p, sizeof(dst) - p,
+                                            "%04X", words[off + i]);
+                                    }
+                                };
+                                fmtrow(r0, 0);
+                                fmtrow(r1, wpr);
+                                fmtrow(rm, wpr * (camera.height / 2));
+                                const size_t bend = bn < 32768 ? bn : 32768;
+                                uint32_t d1 = 0, d2 = 0, d5 = 0;
+                                size_t m = 0;
+                                for (size_t i = 8192; i + 5 < bend; ++i) {
+                                    const int a = bytes[i];
+                                    d1 += static_cast<uint32_t>(
+                                        a > bytes[i - 1]
+                                            ? a - bytes[i - 1]
+                                            : bytes[i - 1] - a);
+                                    d2 += static_cast<uint32_t>(
+                                        a > bytes[i - 2]
+                                            ? a - bytes[i - 2]
+                                            : bytes[i - 2] - a);
+                                    d5 += static_cast<uint32_t>(
+                                        a > bytes[i - 5]
+                                            ? a - bytes[i - 5]
+                                            : bytes[i - 5] - a);
+                                    ++m;
+                                }
+                                ESP_LOGW(kTag, "PIT22 row0  %s", r0);
+                                ESP_LOGW(kTag, "PIT22 row1  %s", r1);
+                                ESP_LOGW(kTag, "PIT22 rowM  %s", rm);
+                                ESP_LOGW(
+                                    kTag,
+                                    "PIT22 lagdiff n=%u d1=%u d2=%u d5=%u "
+                                    "(RGB565平滑: d2最小; RAW10打包: d5最小; "
+                                    "噪声: 三者接近且大)",
+                                    static_cast<unsigned>(m),
+                                    d1 / (m ? m : 1), d2 / (m ? m : 1),
+                                    d5 / (m ? m : 1));
+                                char bb[80];
+                                int bp = snprintf(bb, sizeof(bb), "b:");
+                                const size_t boff =
+                                    camera.stride * (camera.height / 2);
+                                for (int i = 0; i < 20 &&
+                                     boff + static_cast<size_t>(i) < bn;
+                                     ++i) {
+                                    bp += snprintf(
+                                        bb + bp, sizeof(bb) - bp, "%02X",
+                                        bytes[boff + i]);
+                                }
+                                ESP_LOGW(kTag, "PIT22 mid bytes %s", bb);
+                            }
                             const int back =
                                 front_index.load(std::memory_order_acquire) ^ 1;
                             const int64_t transform_started_us =
@@ -1130,6 +1212,23 @@ struct CaptureBackend::Impl : std::enable_shared_from_this<CaptureBackend::Impl>
                             transform_window_max_us =
                                 std::max(transform_window_max_us, transform_us);
                             if (transformed) {
+                                if (pit22_this) {
+                                    const uint8_t* ob = display_buffers[back];
+                                    char oc[80];
+                                    int q = snprintf(
+                                        oc, sizeof(oc), "PPA-OUT-BGR24:");
+                                    for (int i = 0; i < 21;
+                                         static_cast<size_t>(i) <
+                                             static_cast<size_t>(
+                                                 kPreviewFrameW) *
+                                                     3 * 8;
+                                         ++i) {
+                                        q += snprintf(
+                                            oc + q, sizeof(oc) - q, "%02X",
+                                            ob[i]);
+                                    }
+                                    ESP_LOGW(kTag, "PIT22 %s", oc);
+                                }
                                 ++ppa_hits;
                                 const EffectStyle active_effect =
                                     effect_style.load(
