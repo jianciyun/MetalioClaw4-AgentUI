@@ -4,9 +4,9 @@
 
 namespace agent_ui {
 
-// 第29轮（坑19）：原键盘为 LVGL 内置 QWERTY 小键盘（lv_keyboard），在 320 宽
-// 屏上 10 键/行仅 ~30px/键，无法触控；整体重做为多页大按键按钮矩阵：
-// 小写/大写/数字九宫格/符号 四页（手机键盘交互习惯），公共接口不变。
+// 第30轮（坑20）：主人明确要求九宫格（不要 26 键 QWERTY）。重做为 T9
+// multitap 九宫格：默认页 4x3 大键（约 97px/键），连按同键循环字符
+// （2→a→b→c→2…），900ms 无操作锁定；Aa 键切大小写；符号页小键。
 class Keyboard {
 public:
     static Keyboard& Get();
@@ -20,19 +20,25 @@ public:
     bool visible() const;
 
 private:
-    enum class Page : uint8_t { Lower = 0, Upper, Number, Symbol };
+    enum class Page : uint8_t { T9 = 0, Symbol };
 
     Keyboard() = default;
     static void FocusCallback(lv_event_t* event);
     static void ButtonCallback(lv_event_t* event);
     static void RootDeletedCallback(lv_event_t* event);
+    static void MultitapLockCallback(lv_timer_t* timer);
     void SwitchPage(Page page);
+    void LockMultitap();
     void ApplyTheme();
 
     lv_obj_t* root_ = nullptr;
     lv_obj_t* btnm_ = nullptr;
     lv_obj_t* textarea_ = nullptr;
-    Page page_ = Page::Lower;
+    lv_timer_t* multitap_timer_ = nullptr;
+    int multitap_btn_ = -1;
+    uint8_t multitap_cycle_ = 0;
+    bool upper_ = false;
+    Page page_ = Page::T9;
 };
 
 }  // namespace agent_ui
