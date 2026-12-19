@@ -108,6 +108,14 @@ private:
         io_config.lcd_param_bits = 8;
         io_config.spi_mode = 3;
         io_config.trans_queue_depth = 10;
+        // 坑21（第31轮）·相机打开后屏幕不刷新：SPI 屏 12 段（各 25.6KB）PSRAM 画布
+        // 每段默认要向内部 RAM 池借 MALLOC_CAP_INTERNAL|DMA 转发缓冲（spi_common
+        // spicommon_dma_setup_priv_buffer），相机 CSI/ISP 启动后内部池被挤占 → "Failed
+        // to allocate priv TX buffer" 每秒约 30 次连刷、屏幕完全停更。开启
+        // psram_dma_direct 后画布段改走 PSRAM 通路：对齐段 EDMA 直接 DMA 零拷贝，
+        // 未对齐段也只从 PSRAM 池借转发缓冲（IDF 6.0.2 esp_lcd_io_spi.h 原注释：
+        // "no temp buffer and save memory"），任何路径都不再消耗内部 RAM。
+        io_config.flags.psram_dma_direct = 1;
         ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)SPI2_HOST,
                                                   &io_config, &io));
 
