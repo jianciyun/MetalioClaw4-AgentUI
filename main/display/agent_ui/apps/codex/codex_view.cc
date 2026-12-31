@@ -29,8 +29,8 @@ namespace controls = ui_components;
 
 constexpr char kTag[] = "AgentCodex";
 constexpr int kMaxMessages = 20;
-constexpr int kUserBubbleWidth = 590;
-constexpr int kAssistantBubbleWidth = 620;
+constexpr int kUserBubbleWidth = 248;      // 第39轮：320 屏基准（页边 16，用户气泡窄于助手）
+constexpr int kAssistantBubbleWidth = 272; // 第39轮：320 屏基准（助手气泡近满行）
 // Voice capture starts as soon as the press is received.  Only the destructive
 // stop action is protected by a deliberately slower hold gesture.
 constexpr uint32_t kStopHoldDurationMs = 1200;
@@ -843,7 +843,7 @@ void BuildConfigDialog(lv_obj_t* root) {
 
     lv_obj_t* drawer = lv_obj_create(s_ui.config_overlay);
     lv_obj_remove_style_all(drawer);
-    lv_obj_set_size(drawer, 540, 658);
+    lv_obj_set_size(drawer, metrics::kDisplayWidth, 444); // 第39轮：540x658→320x444 全宽抽屉，面板/底栏已为 320 基准
     lv_obj_align(drawer, LV_ALIGN_RIGHT_MID, 0, 0);
     lv_obj_set_style_bg_color(drawer, lv_color_hex(colors.background), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(drawer, LV_OPA_COVER, LV_PART_MAIN);
@@ -932,7 +932,7 @@ void BuildConfigDialog(lv_obj_t* root) {
 void BuildApprovalDialog(lv_obj_t* root) {
     s_ui.approval = lv_obj_create(root);
     StyleSurface(s_ui.approval, true);
-    lv_obj_set_size(s_ui.approval, 600, 300);
+    lv_obj_set_size(s_ui.approval, 288, 250); // 第39轮：600x300→288x250 屏内居中
     lv_obj_center(s_ui.approval);
     lv_obj_set_style_pad_all(s_ui.approval, 24, LV_PART_MAIN);
     lv_obj_add_flag(s_ui.approval, LV_OBJ_FLAG_HIDDEN);
@@ -946,7 +946,7 @@ void BuildApprovalDialog(lv_obj_t* root) {
 
     s_ui.approval_question = lv_label_create(s_ui.approval);
     StyleLabel(s_ui.approval_question);
-    lv_obj_set_width(s_ui.approval_question, 552);
+    lv_obj_set_width(s_ui.approval_question, LV_PCT(100)); // 第39轮：552 绝对宽→父容器 100%
     lv_label_set_long_mode(s_ui.approval_question, LV_LABEL_LONG_WRAP);
     lv_obj_set_pos(s_ui.approval_question, 0, 58);
 
