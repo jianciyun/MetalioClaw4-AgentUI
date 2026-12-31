@@ -358,7 +358,7 @@ void ShowNetworkGuard(HomeState* state) {
     }
     const auto& colors = Theme::Get().colors();
     lv_obj_t* overlay = ui_components::CreateModalOverlay(state->root);
-    lv_obj_t* card = ui_components::CreateModalSurface(overlay, 560, 286);
+    lv_obj_t* card = ui_components::CreateModalSurface(overlay, 296, 320); // 第39轮：560x286→296x320 屏内
     if (overlay == nullptr || card == nullptr) return;
     state->network_guard_overlay = overlay;
     lv_obj_center(card);
@@ -377,7 +377,7 @@ void ShowNetworkGuard(HomeState* state) {
 
     lv_obj_t* detail = lv_label_create(card);
     lv_label_set_text(detail, "此应用需要网络连接，请先在设置中连接 Wi-Fi。");
-    lv_obj_set_size(detail, 424, 84);
+    lv_obj_set_width(detail, 184); // 第39轮：set_size(424,84)→宽 184 自动折行（296 卡内 x108~292）
     lv_label_set_long_mode(detail, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(detail, fonts::Medium(), LV_PART_MAIN);
     lv_obj_set_style_text_color(detail, lv_color_hex(colors.muted), LV_PART_MAIN);
