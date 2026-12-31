@@ -27,6 +27,7 @@ private:
     static void OnBack(lv_event_t* event);
     static void OnReviewDelete(lv_event_t* event);
     static void OnReviewSave(lv_event_t* event);
+    static void OnReviewBack(lv_event_t* event); // 第40轮：Review 页返回键（放弃本次拍照）
     static void OnGalleryBack(lv_event_t* event);
     static void OnGalleryNew(lv_event_t* event);
     static void OnViewerBack(lv_event_t* event);
