@@ -228,7 +228,8 @@ void Keyboard::SlideIn() {
     lv_anim_t a;
     lv_anim_init(&a);
     lv_anim_set_var(&a, root_);
-    lv_anim_set_exec_cb(&a, [](lv_obj_t* obj, int32_t v) { lv_obj_set_y(obj, v); });
+    lv_anim_set_exec_cb(&a, [](void* obj, int32_t v) { // LVGL exec_cb 签名是 void*（39b 编译修复）
+        lv_obj_set_y(static_cast<lv_obj_t*>(obj), v); });
     lv_anim_set_values(&a, 268, 0);
     lv_anim_set_duration(&a, 220);
     lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
