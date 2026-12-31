@@ -46,8 +46,8 @@ lv_obj_t* CreateAction(lv_obj_t* parent, const char* text, uint32_t background,
                        lv_event_cb_t callback) {
     lv_obj_t* button = ui_components::CreateButton(parent);
     lv_obj_remove_style_all(button);
-    lv_obj_set_size(button, 596, 92);
-    lv_obj_set_pos(button, 62, y);
+    lv_obj_set_size(button, 288, 62); // 第39轮：595x92→288 屏内满宽按钮
+    lv_obj_set_pos(button, 16, y);
     lv_obj_set_style_bg_color(button, lv_color_hex(background), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(button, background == 0 ? LV_OPA_TRANSP : LV_OPA_COVER,
                             LV_PART_MAIN);
@@ -89,12 +89,13 @@ void PowerView::ShowDialog() {
     lv_label_set_text(hint, "选择要执行的操作");
     lv_obj_set_style_text_font(hint, fonts::Medium(), LV_PART_MAIN);
     lv_obj_set_style_text_color(hint, lv_color_hex(colors.muted), LV_PART_MAIN);
-    lv_obj_align(hint, LV_ALIGN_TOP_MID, 0, 198);
+    lv_obj_align(hint, LV_ALIGN_TOP_MID, 0, 186);
 
-    CreateAction(s_dialog, "取消", 0, colors.text, colors.text, 278, OnClose);
+    // 第39轮：y 序列 278/384/490（720 屏）→ 262/336/410（320x480 底部安全收敛 410+62=472）
+    CreateAction(s_dialog, "取消", 0, colors.text, colors.text, 262, OnClose);
     CreateAction(s_dialog, "重新启动", colors.accent, colors.accent,
-                 colors.accent_ink, 384, OnRestart);
-    CreateAction(s_dialog, "关机", colors.danger, colors.danger, 0xFFFFFF, 490,
+                 colors.accent_ink, 336, OnRestart);
+    CreateAction(s_dialog, "关机", colors.danger, colors.danger, 0xFFFFFF, 410,
                  OnShutdown);
 }
 
