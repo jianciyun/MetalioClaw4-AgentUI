@@ -137,7 +137,7 @@ lv_obj_t* CreatePatternButton(lv_obj_t* parent, const char* text,
                               DisplayDiagnosticPattern pattern) {
     lv_obj_t* button = lv_button_create(parent);
     StyleButton(button, false);
-    lv_obj_set_size(button, 300, 62);
+    lv_obj_set_size(button, 140, 62); // 第39轮：300→140，两枚并在 320 屏内（16/164）
     lv_obj_add_event_cb(button, OnPatternClicked, LV_EVENT_CLICKED,
                         reinterpret_cast<void*>(static_cast<uintptr_t>(pattern)));
 
@@ -175,21 +175,23 @@ lv_obj_t* DisplayDebugView::Create() {
     lv_label_set_text(title, "显示调试 · LVGL 参考色");
     lv_obj_set_style_text_font(title, fonts::MediumBold(), LV_PART_MAIN);
     lv_obj_set_style_text_color(title, lv_color_hex(colors.text), LV_PART_MAIN);
-    lv_obj_set_pos(title, 28, 18);
+    lv_obj_set_pos(title, 16, 18); // 第39轮：28→16 页边统一
 
     lv_obj_t* hint = lv_label_create(shell.content);
     lv_label_set_text(hint, "点击色块可全屏查看；再次点击全屏退出");
     lv_obj_set_style_text_font(hint, fonts::Small(), LV_PART_MAIN);
     lv_obj_set_style_text_color(hint, lv_color_hex(colors.muted), LV_PART_MAIN);
-    lv_obj_set_pos(hint, 330, 22);
+    lv_obj_set_width(hint, 288);
+    lv_label_set_long_mode(hint, LV_LABEL_LONG_WRAP);
+    lv_obj_set_pos(hint, 16, 46); // 第39轮：330,22 出屏→标题下方折行
 
     for (size_t i = 0; i < kSamples.size(); ++i) {
         const int column = static_cast<int>(i % 3);
         const int row = static_cast<int>(i / 3);
         lv_obj_t* sample = lv_button_create(shell.content);
         lv_obj_remove_style_all(sample);
-        lv_obj_set_size(sample, 204, 82);
-        lv_obj_set_pos(sample, 28 + column * 220, 66 + row * 96);
+        lv_obj_set_size(sample, 136, 76); // 第39轮：204x82→136x76
+        lv_obj_set_pos(sample, 24 + column * 152, 64 + row * 88); // 第39轮：2 列网格x24/176，3 行 y64/152/240
         lv_obj_set_style_bg_color(sample, lv_color_hex(kSamples[i].rgb), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(sample, LV_OPA_COVER, LV_PART_MAIN);
         lv_obj_set_style_border_width(sample, 2, LV_PART_MAIN);
@@ -208,8 +210,8 @@ lv_obj_t* DisplayDebugView::Create() {
 
     lv_obj_t* divider = lv_obj_create(shell.content);
     lv_obj_remove_style_all(divider);
-    lv_obj_set_size(divider, 664, 1);
-    lv_obj_set_pos(divider, 28, 270);
+    lv_obj_set_size(divider, 288, 1); // 第39轮：664→288
+    lv_obj_set_pos(divider, 16, 328);
     lv_obj_set_style_bg_color(divider, lv_color_hex(colors.border), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(divider, LV_OPA_COVER, LV_PART_MAIN);
 
@@ -217,24 +219,24 @@ lv_obj_t* DisplayDebugView::Create() {
     lv_label_set_text(hardware_title, "DSI Host 硬件图案（绕过 LVGL / PPA）");
     lv_obj_set_style_text_font(hardware_title, fonts::SmallBold(), LV_PART_MAIN);
     lv_obj_set_style_text_color(hardware_title, lv_color_hex(colors.text), LV_PART_MAIN);
-    lv_obj_set_pos(hardware_title, 28, 290);
+    lv_obj_set_pos(hardware_title, 24, 336);
 
     lv_obj_t* vertical = CreatePatternButton(
         shell.content, "竖向色条 · 3 秒",
         DisplayDiagnosticPattern::ColorBarsVertical);
-    lv_obj_set_pos(vertical, 28, 330);
+    lv_obj_set_pos(vertical, 16, 356); // 第39轮：与横向键并排 16/164
 
     lv_obj_t* horizontal = CreatePatternButton(
         shell.content, "横向色条 · 3 秒",
         DisplayDiagnosticPattern::ColorBarsHorizontal);
-    lv_obj_set_pos(horizontal, 356, 330);
+    lv_obj_set_pos(horizontal, 164, 356); // 第39轮：356 出屏→164
 
     s_ui.status = lv_label_create(shell.content);
     lv_label_set_text(s_ui.status,
                       "对比白色与灰色：两条路径都偏绿说明在 DSI/面板侧");
     lv_obj_set_style_text_font(s_ui.status, fonts::Small(), LV_PART_MAIN);
     lv_obj_set_style_text_color(s_ui.status, lv_color_hex(colors.muted), LV_PART_MAIN);
-    lv_obj_set_pos(s_ui.status, 28, 414);
+    lv_obj_set_pos(s_ui.status, 16, 428);
 
     ESP_LOGI(kTag, "Display debug app opened: LVGL reference colors and DSI patterns ready");
     return shell.root;
