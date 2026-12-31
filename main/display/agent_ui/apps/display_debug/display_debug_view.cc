@@ -186,8 +186,8 @@ lv_obj_t* DisplayDebugView::Create() {
     lv_obj_set_pos(hint, 16, 46); // 第39轮：330,22 出屏→标题下方折行
 
     for (size_t i = 0; i < kSamples.size(); ++i) {
-        const int column = static_cast<int>(i % 3);
-        const int row = static_cast<int>(i / 3);
+        const int column = static_cast<int>(i % 2);  // 第39轮修正：与 152 列距 2 列网格匹配（原 %3 为 720 残党）
+        const int row = static_cast<int>(i / 2);
         lv_obj_t* sample = lv_button_create(shell.content);
         lv_obj_remove_style_all(sample);
         lv_obj_set_size(sample, 136, 76); // 第39轮：204x82→136x76
