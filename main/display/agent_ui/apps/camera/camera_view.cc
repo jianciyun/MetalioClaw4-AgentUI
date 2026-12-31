@@ -21,7 +21,7 @@ namespace agent_ui::camera {
 namespace {
 
 constexpr int kPanelW = agent_ui::metrics::kDisplayWidth;
-constexpr int kPanelH = 444;
+constexpr int kPanelH = agent_ui::metrics::kBottomActionContentHeight; // 第39轮：444→372 与内容区对齐（补丁区无 72 溢出）
 constexpr int kCameraAreaW = agent_ui::metrics::kDisplayWidth;
 constexpr int kCameraAreaH = agent_ui::metrics::kBottomActionContentHeight;
 constexpr int kButtonStripY = kCameraAreaH;
@@ -435,7 +435,7 @@ constexpr int kLineThickness = 3;
     lv_obj_set_style_text_align(viewer_status_, LV_TEXT_ALIGN_CENTER,
                                 LV_PART_MAIN);
     lv_label_set_long_mode(viewer_status_, LV_LABEL_LONG_WRAP);
-    lv_obj_align(viewer_status_, LV_ALIGN_TOP_MID, 0, 240);
+    lv_obj_align(viewer_status_, LV_ALIGN_TOP_MID, 0, 170); // 第39轮：dy 240→170（32 轮已修出屏残留二次收紧）
     lv_obj_add_flag(viewer_status_, LV_OBJ_FLAG_HIDDEN);
     MakeInputPassive(viewer_status_);
 
