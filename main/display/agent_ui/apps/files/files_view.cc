@@ -522,7 +522,7 @@ void BuildFileRow(const char* name, const char* path) {
     lv_obj_t* name_lbl = lv_label_create(info_col);
     lv_label_set_text(name_lbl, name);
     lv_label_set_long_mode(name_lbl, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(name_lbl, 450);
+    lv_obj_set_width(name_lbl, LV_PCT(100)); // 第39轮：450 绝对宽→flex 列自适应
     lv_obj_set_style_text_color(name_lbl, lv_color_hex(Colors().text), LV_PART_MAIN);
     lv_obj_set_style_text_font(name_lbl, fonts::Medium(), LV_PART_MAIN);
 
