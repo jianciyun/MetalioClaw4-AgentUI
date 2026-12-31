@@ -729,33 +729,45 @@ CompactRowParts CreateCompactRow(
         lv_obj_add_event_cb(parts.root, callback, LV_EVENT_CLICKED, user_data);
     }
 
-    int text_x = 0;
+    // 第39轮（排版审计）：CompactRow 改 flex 行布局——文本列随行宽自适应，
+    // 根治 720 残党绝对宽（title 370 / detail 400 在 320 屏全靠 LVGL 压缩出屏）。
+    lv_obj_set_flex_flow(parts.root, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(parts.root, LV_FLEX_ALIGN_START /*主轴：图标贴左*/,
+                          LV_FLEX_ALIGN_CENTER /*交叉轴：垂直居中*/,
+                          LV_FLEX_ALIGN_SPACE_BETWEEN /*末尾 trailing 靠右*/);
+    lv_obj_set_style_pad_column(parts.root, 12, LV_PART_MAIN);
+
     if (icon != nullptr && icon[0] != '\0') {
         lv_obj_t* icon_label = lv_label_create(parts.root);
         lv_label_set_text(icon_label, icon);
         lv_obj_set_style_text_font(icon_label, fonts::Icon(), LV_PART_MAIN);
         lv_obj_set_style_text_color(icon_label, lv_color_hex(colors.accent), LV_PART_MAIN);
-        lv_obj_align(icon_label, LV_ALIGN_LEFT_MID, 0, 0);
-        text_x = 42;
     }
 
-    parts.title = lv_label_create(parts.root);
+    lv_obj_t* text_col = lv_obj_create(parts.root);
+    lv_obj_remove_style_all(text_col);
+    lv_obj_set_flex_flow(text_col, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(text_col, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START,
+                          LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_flex_grow(text_col, 1);
+    lv_obj_set_height(text_col, LV_PCT(100));
+    lv_obj_remove_flag(text_col, LV_OBJ_FLAG_SCROLLABLE);
+
+    parts.title = lv_label_create(text_col);
     lv_label_set_text(parts.title, title != nullptr ? title : "");
-    lv_obj_set_width(parts.title, 370);
+    lv_obj_set_width(parts.title, LV_PCT(100));
     lv_label_set_long_mode(parts.title, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(parts.title, fonts::MediumBold(), LV_PART_MAIN);
     lv_obj_set_style_text_color(parts.title, lv_color_hex(colors.text), LV_PART_MAIN);
-    lv_obj_align(parts.title, detail != nullptr ? LV_ALIGN_TOP_LEFT : LV_ALIGN_LEFT_MID,
-                 text_x, detail != nullptr ? 7 : 0);
 
     if (detail != nullptr) {
-        parts.detail = lv_label_create(parts.root);
+        parts.detail = lv_label_create(text_col);
         lv_label_set_text(parts.detail, detail);
-        lv_obj_set_width(parts.detail, 400);
+        lv_obj_set_width(parts.detail, LV_PCT(100));
         lv_label_set_long_mode(parts.detail, LV_LABEL_LONG_DOT);
         lv_obj_set_style_text_font(parts.detail, fonts::Small(), LV_PART_MAIN);
         lv_obj_set_style_text_color(parts.detail, lv_color_hex(colors.muted), LV_PART_MAIN);
-        lv_obj_align(parts.detail, LV_ALIGN_BOTTOM_LEFT, text_x, -7);
+        lv_obj_set_style_pad_top(parts.detail, 4, LV_PART_MAIN);
     }
 
     if (trailing != nullptr) {
