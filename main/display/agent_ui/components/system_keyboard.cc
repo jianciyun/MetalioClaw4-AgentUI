@@ -56,7 +56,8 @@ constexpr MultitapKey kMultitapKeys[] = {
     {"0 -", "0 "},
 };
 
-constexpr uint32_t kMultitapLockMs = 900;
+// 第39轮顺滑优化：锁定 900→600ms（双字母/同键换字等待减半，实测不误収的较稳健值）
+constexpr uint32_t kMultitapLockMs = 600;
 
 const char* StripWidthPrefix(const char* text) {
     if (text == nullptr) return nullptr;
@@ -113,6 +114,9 @@ void Keyboard::Initialize() {
     lv_timer_pause(multitap_timer_);
 
     lv_obj_add_event_cb(root_, RootDeletedCallback, LV_EVENT_DELETE, this);
+    // 第39轮：DEL 键长按连删——抬手/滑出立即停（注册在 btnm 上，任何按键姿态变化都走它）
+    lv_obj_add_event_cb(btnm_, BtnmGestureCallback, LV_EVENT_RELEASED, this);
+    lv_obj_add_event_cb(btnm_, BtnmGestureCallback, LV_EVENT_PRESS_LOST, this);
     lv_obj_add_flag(root_, LV_OBJ_FLAG_HIDDEN);
     ApplyTheme();
 }
@@ -128,7 +132,7 @@ void Keyboard::Show(lv_obj_t* textarea, const char*,
     Initialize();
     if (textarea == nullptr) return;
     ApplyTheme();
-    // 第30轮：默认固定 T9 九宫格（数字模式同样走 T9——首字符就是数字）
+    // 第39轮：默认固定 T9 九宫格（数字模式同样走 T9——首字符就是数字）
     if (page_ != Page::T9) {
         SwitchPage(Page::T9);
     }
@@ -136,11 +140,13 @@ void Keyboard::Show(lv_obj_t* textarea, const char*,
     textarea_ = textarea;
     lv_obj_remove_flag(root_, LV_OBJ_FLAG_HIDDEN);
     lv_obj_move_foreground(root_);
+    SlideIn(); // 第39轮：弹入滑入动画（屏底滑入 220ms ease-out）
 }
 
 void Keyboard::Hide() {
     if (root_ == nullptr) return;
     LockMultitap();
+    StopDelRepeat();
     textarea_ = nullptr;
     lv_obj_add_flag(root_, LV_OBJ_FLAG_HIDDEN);
 }
@@ -186,6 +192,49 @@ void Keyboard::MultitapLockCallback(lv_timer_t* timer) {
     lv_timer_pause(timer);
 }
 
+void Keyboard::StartDelRepeat() {
+    del_tick_ = 0;
+    if (del_repeat_timer_ != nullptr) {
+        lv_timer_reset(del_repeat_timer_);
+        return;
+    }
+    del_repeat_timer_ = lv_timer_create(DelRepeatCallback, 120, this);
+}
+
+void Keyboard::StopDelRepeat() {
+    if (del_repeat_timer_ != nullptr) {
+        lv_timer_delete(del_repeat_timer_);
+        del_repeat_timer_ = nullptr;
+    }
+}
+
+void Keyboard::DelRepeatCallback(lv_timer_t* timer) {
+    auto* self = static_cast<Keyboard*>(lv_timer_get_user_data(timer));
+    if (self == nullptr || self->textarea_ == nullptr) return;
+    ++self->del_tick_;
+    if (self->del_tick_ <= 3) return; // 约 360ms 延迟后进入连删（防误触）
+    lv_textarea_delete_char(self->textarea_);
+}
+
+void Keyboard::BtnmGestureCallback(lv_event_t* event) {
+    auto* self = static_cast<Keyboard*>(lv_event_get_user_data(event));
+    if (self == nullptr) return;
+    self->StopDelRepeat();
+}
+
+void Keyboard::SlideIn() {
+    if (root_ == nullptr) return;
+    lv_obj_set_y(root_, 268); // 屏外起始（键盘高 268）
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, root_);
+    lv_anim_set_exec_cb(&a, [](lv_obj_t* obj, int32_t v) { lv_obj_set_y(obj, v); });
+    lv_anim_set_values(&a, 268, 0);
+    lv_anim_set_duration(&a, 220);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
+    lv_anim_start(&a);
+}
+
 void Keyboard::ButtonCallback(lv_event_t* event) {
     auto* self = static_cast<Keyboard*>(lv_event_get_user_data(event));
     if (self == nullptr || self->btnm_ == nullptr) return;
@@ -198,6 +247,7 @@ void Keyboard::ButtonCallback(lv_event_t* event) {
 
     // T9 multitap 键：连按同键循环
     if (const MultitapKey* mk = FindMultitapKey(txt)) {
+        self->StopDelRepeat(); // 第39轮：任何非 DEL 输入立即停止连删
         if (self->multitap_btn_ == btn) {
             // 同键再按：删除上一字符，循环下一个
             self->multitap_cycle_ =
@@ -221,6 +271,7 @@ void Keyboard::ButtonCallback(lv_event_t* event) {
 
     // 控制键/符号页小键：先锁定循环状态
     self->LockMultitap();
+    self->StopDelRepeat(); // 第39轮：换键即停连删
     if (strcmp(txt, "OK") == 0) {
         lv_obj_t* textarea = self->textarea_;
         self->Hide();
@@ -229,6 +280,9 @@ void Keyboard::ButtonCallback(lv_event_t* event) {
     }
     if (strcmp(txt, "DEL") == 0) {
         lv_textarea_delete_char(self->textarea_);
+        if (self->textarea_ != nullptr && lv_textarea_get_text(self->textarea_)[0] != '\0') {
+            self->StartDelRepeat(); // 第39轮：首删立即，长按约 360ms 后连删
+        }
         return;
     }
     if (strcmp(txt, "SPC") == 0) {
@@ -280,6 +334,10 @@ void Keyboard::RootDeletedCallback(lv_event_t* event) {
     if (self->multitap_timer_ != nullptr) {
         lv_timer_delete(self->multitap_timer_);
         self->multitap_timer_ = nullptr;
+    }
+    if (self->del_repeat_timer_ != nullptr) {
+        lv_timer_delete(self->del_repeat_timer_);
+        self->del_repeat_timer_ = nullptr;
     }
 }
 
