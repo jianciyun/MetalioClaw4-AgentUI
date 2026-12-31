@@ -21,7 +21,7 @@ namespace agent_ui::camera {
 namespace {
 
 constexpr int kPanelW = agent_ui::metrics::kDisplayWidth;
-constexpr int kPanelH = agent_ui::metrics::kBottomActionContentHeight; // 第39轮：444→372 与内容区对齐（补丁区无 72 溢出）
+constexpr int kPanelH = 444; // 第40轮平反：444 非溢出，是 36(状态栏)+444=480 的全屏设计（39 轮误诊已回滚）；相机 content 从状态栏下直到屏底
 constexpr int kCameraAreaW = agent_ui::metrics::kDisplayWidth;
 constexpr int kCameraAreaH = agent_ui::metrics::kBottomActionContentHeight;
 constexpr int kButtonStripY = kCameraAreaH;
@@ -455,17 +455,22 @@ constexpr int kLineThickness = 3;
     review_strip_ = ui_components::CreateBottomActionBar(content_, kButtonStripY);
     lv_obj_set_flex_align(review_strip_, LV_FLEX_ALIGN_CENTER,
                           LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    // 坑22（第32轮）·720 残党：两键各 230px+列间距 54 = 514px，超出 320 屏
-    // （主人 9.jpg 实拍：删除/保存文字被左右边缘裁切）。改 136×2+16=288px 居中。
-    lv_obj_set_style_pad_column(review_strip_, 16, LV_PART_MAIN);
+    // 坑22（第32轮）·720 残党：两键各 230px+列间距 54 = 514px，超出 320 屏。
+    // 第40轮：主人实测 Review 页无返回键——加"返回"（放弃本次拍照回预览），
+    // 三键 92×2+8×2=292px 居中屏内。
+    lv_obj_set_style_pad_column(review_strip_, 8, LV_PART_MAIN);
+    auto review_back = ui_components::AddBottomActionButton(
+        review_strip_, FONT_AWESOME_ARROW_LEFT, I18n::T("返回"),
+        OnReviewBack, this);
     auto review_delete = ui_components::AddBottomActionButton(
         review_strip_, FONT_AWESOME_TRASH, I18n::T("删除"), OnReviewDelete,
         this, true);
     auto review_save = ui_components::AddBottomActionButton(
         review_strip_, FONT_AWESOME_CHECK, I18n::T("保存"), OnReviewSave,
         this);
-    lv_obj_set_width(review_delete.root, 136);
-    lv_obj_set_width(review_save.root, 136);
+    lv_obj_set_width(review_back.root, 92);
+    lv_obj_set_width(review_delete.root, 92);
+    lv_obj_set_width(review_save.root, 92);
     lv_obj_set_style_bg_color(review_delete.root,
                               lv_color_hex(Theme::Get().colors().raised),
                               LV_PART_MAIN);
@@ -1537,9 +1542,17 @@ void View::OnBack(lv_event_t* event) {
 }
 
 void View::OnReviewDelete(lv_event_t* event) {
-    if (View* self = Owner(event)) {
-        self->BeginReviewExit(IntentType::DeleteReview);
-    }
+    auto* self = static_cast<View*>(lv_event_get_user_data(event));
+    if (self == nullptr) return;
+    self->BeginReviewExit(IntentType::DeleteReview);
+}
+
+void View::OnReviewBack(lv_event_t* event) {
+    // 第40轮：Review 页"返回"＝放弃本次拍照，走 DeleteReview 通道丢弃缓冲帧回预览
+    auto* self = static_cast<View*>(lv_event_get_user_data(event));
+    if (self == nullptr) return;
+    self->BeginReviewExit(IntentType::DeleteReview);
+}
 }
 
 void View::OnReviewSave(lv_event_t* event) {
