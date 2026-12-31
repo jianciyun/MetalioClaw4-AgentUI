@@ -923,6 +923,10 @@ void BuildConfigDialog(lv_obj_t* root) {
 
     lv_obj_t* actions = controls::CreateBottomActionBar(
         drawer, metrics::kBottomActionContentHeight);
+    // 第40轮：主人实测抽屉无可见退出——加左下\"返回\"（关闭抽屉），\"连接\"保持右侧主键
+    controls::AddBottomActionButton(
+        actions, FONT_AWESOME_ARROW_LEFT, "返回",
+        [](lv_event_t*) { HideConfig(); }, nullptr);
     controls::AddBottomActionSpacer(actions);
     s_ui.connection_action = controls::AddBottomPrimaryButton(
         actions, FONT_AWESOME_LINK, "连接", OnSaveToken);
