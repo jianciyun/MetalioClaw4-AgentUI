@@ -75,7 +75,7 @@ void CreateLaunchOverlay(HostViewState* state) {
     state->launch_label = lv_label_create(state->launch_overlay);
     const std::string message = "正在启动 " + state->app.name + "…";
     lv_label_set_text(state->launch_label, message.c_str());
-    lv_obj_set_width(state->launch_label, 600);
+    lv_obj_set_width(state->launch_label, 288); // 第39轮：600→288（320 屏全宽提示）
     lv_label_set_long_mode(state->launch_label, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_align(state->launch_label, LV_TEXT_ALIGN_CENTER,
                                 LV_PART_MAIN);
@@ -188,8 +188,8 @@ lv_obj_t* HostView::Create() {
 
     if (selected == nullptr) {
         lv_obj_t* error = CreateHint(shell.content, "App 不可用，请返回主界面后重试。");
-        lv_obj_set_pos(error, 28, 28);
-        lv_obj_set_width(error, 664);
+        lv_obj_set_pos(error, 16, 32); // 第39轮：28,28→16,32 页边统一
+        lv_obj_set_width(error, 288); // 第39轮：664→288
         return shell.root;
     }
     state->app = *selected;
