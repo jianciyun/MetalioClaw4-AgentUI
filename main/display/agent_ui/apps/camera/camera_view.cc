@@ -1553,7 +1553,6 @@ void View::OnReviewBack(lv_event_t* event) {
     if (self == nullptr) return;
     self->BeginReviewExit(IntentType::DeleteReview);
 }
-}
 
 void View::OnReviewSave(lv_event_t* event) {
     if (View* self = Owner(event)) {
